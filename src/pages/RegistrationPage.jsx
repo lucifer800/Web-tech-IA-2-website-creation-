@@ -172,11 +172,47 @@ export default function RegistrationPage() {
   const nextStep = () => { if (canNext()) setStep(s => s + 1); };
   const prevStep = () => setStep(s => s - 1);
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     if (!agreed) return;
-    const id = 'EC27-' + Math.random().toString(36).substring(2, 8).toUpperCase();
-    setRegId(id);
-    setSubmitted(true);
+
+    // Calculate fee and discount
+    const chosen = SPORTS.filter(s => selectedSports.has(s.slug));
+    const subtotal = chosen.reduce((sum, s) => sum + s.fee, 0);
+    const disc = getDiscount(chosen.length);
+    const discAmt = Math.round(subtotal * disc.pct / 100);
+    const accomTotal = accom * 600;
+    const totalFee = subtotal - discAmt + accomTotal;
+
+    // Build squads object with proper keys
+    const squadsData = {};
+    chosenSports.forEach(sp => {
+      squadsData[sp.slug] = squads[sp.slug] || sp.squad;
+    });
+
+    // Call backend API
+    const response = await fetch('http://localhost:5000/api/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        college,
+        city,
+        leader,
+        designation,
+        phone,
+        email,
+        selectedSports: Array.from(selectedSports),
+        squads: squadsData,
+        accommodation: accom,
+        totalFee,
+        discount: discAmt
+      })
+    });
+
+    const data = await response.json();
+    if (data.success) {
+      setRegId(data.registrationId);
+      setSubmitted(true);
+    }
   };
 
   if (submitted) {

@@ -1,6 +1,27 @@
+const crypto = require('crypto');
 const Registration = require('../models/Registration');
 const { generatePDF } = require('../services/pdfService');
 const { sendConfirmationEmail } = require('../services/emailService');
+
+function generateUniqueId() {
+  const ts = Date.now().toString(36).toUpperCase();
+  const rand = crypto.randomBytes(3).toString('hex').toUpperCase();
+  return `EC27-${ts}-${rand}`;
+}
+
+async function saveWithUniqueId(baseData, maxRetries = 5) {
+  for (let i = 0; i < maxRetries; i++) {
+    try {
+      const registrationId = generateUniqueId();
+      const registration = new Registration({ ...baseData, registrationId });
+      await registration.save();
+      return registration;
+    } catch (err) {
+      if (err.code === 11000 && i < maxRetries - 1) continue;
+      throw err;
+    }
+  }
+}
 
 async function handleRegister(req, res) {
   try {
@@ -10,10 +31,7 @@ async function handleRegister(req, res) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    const registrationId = 'EC27-' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).substring(2, 5).toUpperCase();
-
-    const registration = new Registration({
-      registrationId,
+    const registration = await saveWithUniqueId({
       college,
       city,
       leader,
@@ -26,8 +44,7 @@ async function handleRegister(req, res) {
       totalFee,
       discount,
     });
-
-    await registration.save();
+    const registrationId = registration.registrationId;
 
     let pdfBuffer = null;
     try {

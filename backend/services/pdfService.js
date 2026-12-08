@@ -1,4 +1,15 @@
 const jsPDF = require('jspdf').jsPDF;
+const fs = require('fs');
+const path = require('path');
+
+// Load PDEU logo as base64 at startup
+let PDEU_LOGO_DATA = null;
+try {
+  const logoBuffer = fs.readFileSync(path.join(__dirname, '../assets/pdeu-logo.png'));
+  PDEU_LOGO_DATA = `data:image/png;base64,${logoBuffer.toString('base64')}`;
+} catch (e) {
+  console.warn('PDEU logo not found, will use text header');
+}
 
 // Convert number to words (Indian numbering)
 function numberToWords(num) {
@@ -44,30 +55,36 @@ function generatePDF(registration) {
     doc.rect(margin - 5, 10, pageWidth - 2 * (margin - 5), pageHeight - 20);
 
     // ===== HEADER SECTION =====
-    // Logo - stylized PDEU badge
-    doc.setFillColor(0, 51, 102);
-    doc.circle(margin + 10, 25, 11, 'F');
-    doc.setFillColor(255, 165, 0);
-    doc.circle(margin + 10, 25, 8, 'F');
-    doc.setFillColor(0, 51, 102);
-    doc.circle(margin + 10, 25, 6, 'F');
-    doc.setTextColor(255, 255, 255);
-    doc.setFontSize(8);
-    doc.setFont('helvetica', 'bold');
-    doc.text('PDEU', margin + 10, 26.5, { align: 'center' });
+    // Real PDEU logo image
+    if (PDEU_LOGO_DATA) {
+      doc.addImage(PDEU_LOGO_DATA, 'PNG', margin, 13, 24, 24);
+    } else {
+      // Fallback: drawn badge
+      doc.setFillColor(0, 51, 102);
+      doc.circle(margin + 10, 25, 11, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(8);
+      doc.setFont('helvetica', 'bold');
+      doc.text('PDEU', margin + 10, 26.5, { align: 'center' });
+    }
 
     // University name
     doc.setTextColor(0, 51, 102);
     doc.setFontSize(15);
     doc.setFont('helvetica', 'bold');
-    doc.text('PANDIT DEENDAYAL ENERGY UNIVERSITY', margin + 25, 20);
+    doc.text('PANDIT DEENDAYAL ENERGY UNIVERSITY', margin + 28, 19);
+
+    doc.setTextColor(255, 106, 31);
+    doc.setFontSize(9);
+    doc.setFont('helvetica', 'italic');
+    doc.text('A Reservoir of Knowledge  |  Sports Committee', margin + 28, 24);
 
     doc.setTextColor(60, 60, 60);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'normal');
-    doc.text('Knowledge Corridor, Raisan Village, Gandhinagar - 382426, Gujarat, India', margin + 25, 26);
-    doc.text('Phone: +91 79 2327 5555  |  Email: sports@pdeu.ac.in  |  Web: www.pdeu.ac.in', margin + 25, 30);
-    doc.text('GSTIN: 24AAATP5527R1Z0  |  PAN: AAATP5527R', margin + 25, 34);
+    doc.text('Knowledge Corridor, Raisan Village, Gandhinagar - 382426, Gujarat, India', margin + 28, 29);
+    doc.text('Phone: +91 79 2327 5555  |  Email: sports@pdeu.ac.in  |  Web: www.pdeu.ac.in', margin + 28, 33);
+    doc.text('GSTIN: 24AAATP5527R1Z0  |  PAN: AAATP5527R  |  Instagram: @sports_pdeu', margin + 28, 37);
 
     // Horizontal line
     doc.setDrawColor(0, 51, 102);
@@ -85,40 +102,45 @@ function generatePDF(registration) {
     // ===== INVOICE META INFO =====
     const today = new Date();
     const invoiceDate = today.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+    const invoiceTime = today.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
     const dueDate = new Date(today.getTime() + 15 * 24 * 60 * 60 * 1000).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
 
     let y = 54;
     doc.setDrawColor(0, 0, 0);
     doc.setLineWidth(0.3);
-    doc.rect(margin, y, pageWidth - 2 * margin, 20);
-    doc.line(pageWidth / 2, y, pageWidth / 2, y + 20);
+    doc.rect(margin, y, pageWidth - 2 * margin, 26);
+    doc.line(pageWidth / 2, y, pageWidth / 2, y + 26);
 
     doc.setTextColor(0, 0, 0);
     doc.setFontSize(8);
     doc.setFont('helvetica', 'bold');
     doc.text('Invoice No.:', margin + 2, y + 5);
     doc.text('Invoice Date:', margin + 2, y + 11);
-    doc.text('Payment Terms:', margin + 2, y + 17);
+    doc.text('Bill Time:', margin + 2, y + 17);
+    doc.text('Payment Terms:', margin + 2, y + 23);
 
     doc.setFont('helvetica', 'normal');
     doc.text(registration.registrationId, margin + 32, y + 5);
     doc.text(invoiceDate, margin + 32, y + 11);
-    doc.text('Net 15 Days', margin + 32, y + 17);
+    doc.text(invoiceTime, margin + 32, y + 17);
+    doc.text('Net 15 Days', margin + 32, y + 23);
 
     doc.setFont('helvetica', 'bold');
     doc.text('Event:', pageWidth / 2 + 2, y + 5);
     doc.text('Due Date:', pageWidth / 2 + 2, y + 11);
-    doc.text('Status:', pageWidth / 2 + 2, y + 17);
+    doc.text('Venue:', pageWidth / 2 + 2, y + 17);
+    doc.text('Status:', pageWidth / 2 + 2, y + 23);
 
     doc.setFont('helvetica', 'normal');
     doc.text("Energy Cup '27 Sports Fest", pageWidth / 2 + 25, y + 5);
     doc.text(dueDate, pageWidth / 2 + 25, y + 11);
+    doc.text('PDEU Campus, Gandhinagar', pageWidth / 2 + 25, y + 17);
     doc.setTextColor(0, 130, 0);
     doc.setFont('helvetica', 'bold');
-    doc.text('CONFIRMED', pageWidth / 2 + 25, y + 17);
+    doc.text('CONFIRMED', pageWidth / 2 + 25, y + 23);
 
     // ===== BILL TO SECTION =====
-    y = 78;
+    y = 84;
     doc.setFillColor(0, 51, 102);
     doc.rect(margin, y, pageWidth - 2 * margin, 6, 'F');
     doc.setTextColor(255, 255, 255);
@@ -143,7 +165,7 @@ function generatePDF(registration) {
     doc.text(`Email: ${registration.email}`, pageWidth / 2 + 10, y + 20);
 
     // ===== ITEMS TABLE =====
-    y = 110;
+    y = 116;
 
     // Table header
     doc.setFillColor(0, 51, 102);
@@ -211,7 +233,7 @@ function generatePDF(registration) {
     // Table border
     doc.setDrawColor(0, 51, 102);
     doc.setLineWidth(0.3);
-    doc.rect(margin, 110, pageWidth - 2 * margin, y - 110);
+    doc.rect(margin, 116, pageWidth - 2 * margin, y - 116);
     // Vertical column separators
     doc.line(margin + 10, tableStartY, margin + 10, y);
     doc.line(margin + 90, tableStartY, margin + 90, y);
@@ -323,7 +345,13 @@ function generatePDF(registration) {
     doc.setTextColor(0, 51, 102);
     doc.text('This is a computer-generated invoice and does not require a physical signature.', pageWidth / 2, pageHeight - 15, { align: 'center' });
     doc.setTextColor(100, 100, 100);
-    doc.text(`Generated on ${today.toLocaleString('en-IN')}  |  Energy Cup '27  |  PDEU Gandhinagar`, pageWidth / 2, pageHeight - 11, { align: 'center' });
+    doc.text(`Generated: ${today.toLocaleString('en-IN')}  |  Energy Cup '27  |  PDEU Gandhinagar`, pageWidth / 2, pageHeight - 11, { align: 'center' });
+    doc.setTextColor(242, 101, 34);
+    doc.setFont('helvetica', 'bold');
+    doc.textWithLink('Follow @sports_pdeu on Instagram', pageWidth / 2, pageHeight - 7, {
+      align: 'center',
+      url: 'https://www.instagram.com/sports_pdeu/'
+    });
 
     return doc.output('arraybuffer');
   } catch (error) {

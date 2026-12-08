@@ -1,22 +1,25 @@
 :root {
-  /* Backgrounds */
-  --bg-primary: #07090d;
-  --bg-secondary: #0b0e13;
-  --bg-tertiary: #0d1016;
+  /* Backgrounds - PDEU Navy palette */
+  --bg-primary: #06122a;
+  --bg-secondary: #0a1a33;
+  --bg-tertiary: #0f2342;
 
   /* Borders */
-  --border-dark: #1b2029;
-  --border-mid: #232833;
-  --border-light: #343b48;
+  --border-dark: #1c2e4d;
+  --border-mid: #2a3d5e;
+  --border-light: #4b6086;
 
-  /* Text */
-  --text-primary: #eef0f3;
-  --text-secondary: #b7bdc8;
-  --text-muted: #8b92a0;
+  /* Text - PDEU Cream palette */
+  --text-primary: #f3f1ea;
+  --text-secondary: #cfd6e3;
+  --text-muted: #a9b3c6;
 
-  /* Accents */
-  --accent-orange: #ff6a1f;
-  --accent-amber: #ffb21f;
+  /* Accents - PDEU Orange + Gold + Blue */
+  --accent-orange: #f26522;
+  --accent-orange-light: #ff7a3a;
+  --accent-amber: #e6cf86;
+  --accent-blue: #0b5ea8;
+  --accent-cream: #f6f4ee;
 
   /* Fonts */
   --font-heading: 'Big Shoulders Display', sans-serif;

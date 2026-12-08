@@ -67,7 +67,7 @@
   grid-column: span 2;
   position: relative;
   min-height: 460px;
-  background: repeating-linear-gradient(135deg, #11151c 0 12px, #0c0f15 12px 24px);
+  background: repeating-linear-gradient(135deg, #0f2342 0 12px, #0c1e3a 12px 24px);
   display: flex;
   align-items: center;
   justify-content: center;

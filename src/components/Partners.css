@@ -92,7 +92,7 @@
 
 .partners__slot {
   border: 1px solid var(--border-mid);
-  background: repeating-linear-gradient(135deg, #10141b 0 8px, #0c0f15 8px 16px);
+  background: repeating-linear-gradient(135deg, #0f2342 0 8px, #0c1e3a 8px 16px);
   display: flex;
   align-items: center;
   justify-content: center;

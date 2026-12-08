@@ -10,7 +10,7 @@
 .hero__bg {
   position: absolute;
   inset: -60px 0 0 0;
-  background: repeating-linear-gradient(135deg, #10141b 0 14px, #0c0f15 14px 28px);
+  background: repeating-linear-gradient(135deg, #0f2342 0 14px, #0c1e3a 14px 28px);
   will-change: transform;
 }
 
@@ -27,7 +27,7 @@
 .hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(7, 9, 13, 0.15) 0%, rgba(7, 9, 13, 0.6) 50%, #07090d 100%);
+  background: linear-gradient(180deg, rgba(6, 18, 42, 0.15) 0%, rgba(6, 18, 42, 0.6) 50%, #06122a 100%);
 }
 
 .hero__charge-bar {

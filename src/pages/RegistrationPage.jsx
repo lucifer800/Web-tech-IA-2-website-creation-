@@ -190,7 +190,7 @@ export default function RegistrationPage() {
     });
 
     // Call backend API
-    const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5001';
+    const API_URL = import.meta.env.VITE_API_URL || 'https://energy-cup-backend.onrender.com';
     const response = await fetch(`${API_URL}/api/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

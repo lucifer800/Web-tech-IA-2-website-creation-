@@ -127,6 +127,8 @@ export default function RegistrationPage() {
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);
   const [regId, setRegId] = useState('');
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   // Step 1 fields
   const [college, setCollege] = useState('');
@@ -172,10 +174,14 @@ export default function RegistrationPage() {
   const nextStep = () => { if (canNext()) setStep(s => s + 1); };
   const prevStep = () => setStep(s => s - 1);
 
-  const handleSubmit = async () => {
-    if (!agreed) return;
+  const API_URL = 'https://energy-cup-backend.onrender.com';
 
-    // Calculate fee and discount
+  const handleSubmit = async () => {
+    if (!agreed || submitting) return;
+
+    setSubmitting(true);
+    setSubmitError('');
+
     const chosen = SPORTS.filter(s => selectedSports.has(s.slug));
     const subtotal = chosen.reduce((sum, s) => sum + s.fee, 0);
     const disc = getDiscount(chosen.length);
@@ -183,35 +189,52 @@ export default function RegistrationPage() {
     const accomTotal = accom * 600;
     const totalFee = subtotal - discAmt + accomTotal;
 
-    // Build squads object with proper keys
     const squadsData = {};
     chosenSports.forEach(sp => {
       squadsData[sp.slug] = squads[sp.slug] || sp.squad;
     });
 
-    // Call backend API
-    const response = await fetch('https://energy-cup-backend.onrender.com/api/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        college,
-        city,
-        leader,
-        designation,
-        phone,
-        email,
-        selectedSports: Array.from(selectedSports),
-        squads: squadsData,
-        accommodation: accom,
-        totalFee,
-        discount: discAmt
-      })
-    });
+    const payload = {
+      college,
+      city,
+      leader,
+      designation,
+      phone,
+      email,
+      selectedSports: Array.from(selectedSports),
+      squads: squadsData,
+      accommodation: accom,
+      totalFee,
+      discount: discAmt,
+    };
 
-    const data = await response.json();
-    if (data.success) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 90000);
+
+    try {
+      const response = await fetch(`${API_URL}/api/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+        signal: controller.signal,
+      });
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || `Server returned ${response.status}`);
+      }
+
       setRegId(data.registrationId);
       setSubmitted(true);
+    } catch (err) {
+      const msg = err.name === 'AbortError'
+        ? 'Request timed out. The backend may be waking up — please try again in 30 seconds.'
+        : err.message || 'Could not reach the server. Check your internet and try again.';
+      setSubmitError(msg);
+    } finally {
+      clearTimeout(timer);
+      setSubmitting(false);
     }
   };
 
@@ -384,7 +407,18 @@ export default function RegistrationPage() {
 
               <div className="btn-row">
                 <button className="reg-btn reg-btn--secondary" onClick={prevStep}>← Back</button>
-                <button className="reg-btn reg-btn--primary" onClick={handleSubmit} disabled={!agreed}>Submit registration</button>
+                <button
+                  className="reg-btn reg-btn--primary"
+                  onClick={handleSubmit}
+                  disabled={!agreed || submitting}
+                >
+                  {submitting ? 'Submitting…' : 'Submit registration'}
+                </button>
+                {submitError && (
+                  <div style={{ marginTop: '12px', padding: '10px 14px', background: '#2a0f0f', color: '#ffb4b4', border: '1px solid #ff6b6b', borderRadius: '8px', fontSize: '14px' }}>
+                    ⚠ {submitError}
+                  </div>
+                )}
               </div>
             </div>
           )}

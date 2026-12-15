@@ -16,13 +16,21 @@ const allowedOrigins = (process.env.ALLOWED_ORIGINS || 'http://localhost:5173')
   .map(s => s.trim())
   .filter(Boolean);
 
+function isAllowedOrigin(origin) {
+  return allowedOrigins.some(entry => {
+    if (entry === '*') return true;
+    if (entry.includes('*')) {
+      const pattern = '^' + entry.split('*').map(p => p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('.*') + '$';
+      return new RegExp(pattern).test(origin);
+    }
+    return entry === origin;
+  });
+}
+
 app.use(cors({
-  origin: (origin, cb) => {
-    if (!origin) return cb(null, true);
-    if (allowedOrigins.includes(origin)) return cb(null, true);
-    return cb(new Error('Not allowed by CORS'));
-  },
-  methods: ['GET', 'POST'],
+  origin: (origin, cb) => cb(null, !origin || isAllowedOrigin(origin)),
+  methods: ['GET', 'POST', 'OPTIONS'],
+  allowedHeaders: ['Content-Type'],
 }));
 
 app.use(express.json({ limit: '100kb' }));

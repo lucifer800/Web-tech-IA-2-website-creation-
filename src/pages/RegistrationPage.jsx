@@ -174,7 +174,7 @@ export default function RegistrationPage() {
   const nextStep = () => { if (canNext()) setStep(s => s + 1); };
   const prevStep = () => setStep(s => s - 1);
 
-  const API_URL = 'https://energy-cup-backend.onrender.com';
+  const API_URL = 'https://energy-cup-backend-192e.onrender.com';
 
   const handleSubmit = async () => {
     if (!agreed || submitting) return;

@@ -1,9 +1,10 @@
-import { useState, useCallback, useMemo, useEffect } from 'react';
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import sportImages from '../data/sportImages';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
-import { api } from '../lib/api';
+import { api, HCAPTCHA_SITE_KEY } from '../lib/api';
+import HCaptcha from '@hcaptcha/react-hcaptcha';
 import './RegistrationPage.css';
 
 const SPORTS = [
@@ -156,6 +157,8 @@ export default function RegistrationPage() {
 
   // Step 4
   const [agreed, setAgreed] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState('');
+  const captchaRef = useRef(null);
 
   const filteredSports = catFilter === 'All' ? SPORTS : SPORTS.filter(s => s.cat === catFilter);
 
@@ -195,7 +198,7 @@ export default function RegistrationPage() {
   const prevStep = () => setStep(s => s - 1);
 
   const handleSubmit = async () => {
-    if (!agreed || submitting) return;
+    if (!agreed || submitting || !captchaToken) return;
 
     setSubmitting(true);
     setSubmitError('');
@@ -217,6 +220,7 @@ export default function RegistrationPage() {
       selectedSports: Array.from(selectedSports),
       squads: squadsData,
       accommodation: accom,
+      captchaToken,
     };
 
     try {
@@ -231,6 +235,9 @@ export default function RegistrationPage() {
       }
       const msg = err.message || 'Could not reach the server. Check your internet and try again.';
       setSubmitError(msg);
+      // Each token is single-use, so a failed attempt needs a fresh challenge.
+      captchaRef.current?.resetCaptcha();
+      setCaptchaToken('');
     } finally {
       setSubmitting(false);
     }
@@ -409,12 +416,23 @@ export default function RegistrationPage() {
                 <span>I confirm that the above details are correct. I understand that registration fees are non-refundable and my contingent will abide by the Energy Cup rules and code of conduct.</span>
               </label>
 
+              <div className="captcha-row">
+                <HCaptcha
+                  ref={captchaRef}
+                  sitekey={HCAPTCHA_SITE_KEY}
+                  theme="dark"
+                  onVerify={setCaptchaToken}
+                  onExpire={() => setCaptchaToken('')}
+                  onError={() => setCaptchaToken('')}
+                />
+              </div>
+
               <div className="btn-row">
                 <button className="reg-btn reg-btn--secondary" onClick={prevStep}>← Back</button>
                 <button
                   className="reg-btn reg-btn--primary"
                   onClick={handleSubmit}
-                  disabled={!agreed || submitting}
+                  disabled={!agreed || submitting || !captchaToken}
                 >
                   {submitting ? 'Submitting…' : 'Submit registration'}
                 </button>

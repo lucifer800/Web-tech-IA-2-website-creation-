@@ -1,6 +1,9 @@
 export const API_URL =
   import.meta.env.VITE_API_URL || 'https://energy-cup-backend-192e.onrender.com';
 
+export const HCAPTCHA_SITE_KEY =
+  import.meta.env.VITE_HCAPTCHA_SITE_KEY || 'f7426ac4-51b0-4e14-b6f4-79aa02627ada';
+
 const ADMIN_KEY = 'ec27_admin_token';
 const TEAM_KEY = 'ec27_team_token';
 

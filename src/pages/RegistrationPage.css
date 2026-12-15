@@ -471,3 +471,9 @@
   color: var(--accent-orange);
   letter-spacing: 0.03em;
 }
+
+.captcha-row {
+  display: flex;
+  justify-content: center;
+  margin: 1.25rem 0 0.5rem;
+}

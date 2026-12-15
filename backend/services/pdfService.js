@@ -1,6 +1,7 @@
 const jsPDF = require('jspdf').jsPDF;
 const fs = require('fs');
 const path = require('path');
+const { SPORTS_BY_SLUG } = require('../config/event');
 
 // Load PDEU logo as base64 at startup
 let PDEU_LOGO_DATA = null;
@@ -185,19 +186,13 @@ function generatePDF(registration) {
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9);
 
-    const SPORT_FEES = {
-      'Cricket': 3000, 'Football': 3500, 'Athletics': 1500, 'Kabaddi': 2000,
-      'Tug of War': 1500, 'Frisbee': 2000, 'Basketball': 2500, 'Volleyball': 2000,
-      'Pickleball': 1000, 'Lawn Tennis': 1500, 'Badminton': 2000, 'Table Tennis': 1500,
-      'Chess': 1000, 'Rifle Shooting': 2500
-    };
-
     let subtotal = 0;
     const tableStartY = y;
-    registration.selectedSports.forEach((sport, i) => {
-      const slug = sport.toLowerCase().replace(/ /g, '-');
-      const squad = registration.squads[slug] || '-';
-      const rate = SPORT_FEES[sport] || 0;
+    registration.selectedSports.forEach((slug, i) => {
+      const sport = SPORTS_BY_SLUG[slug];
+      const label = sport?.name || slug;
+      const squad = registration.squads?.[slug] || '-';
+      const rate = sport?.fee || 0;
       subtotal += rate;
 
       if (i % 2 === 0) {
@@ -206,7 +201,7 @@ function generatePDF(registration) {
       }
 
       doc.text(`${i + 1}`, margin + 5, y + 5, { align: 'center' });
-      doc.text(sport, margin + 14, y + 5);
+      doc.text(label, margin + 14, y + 5);
       doc.text('999293', margin + 100, y + 5, { align: 'center' });
       doc.text(`${squad}`, margin + 125, y + 5, { align: 'center' });
       doc.text(`${rate.toLocaleString('en-IN')}`, margin + 145, y + 5, { align: 'center' });

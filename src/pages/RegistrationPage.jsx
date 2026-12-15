@@ -1,8 +1,9 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import sportImages from '../data/sportImages';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
+import { api } from '../lib/api';
 import './RegistrationPage.css';
 
 const SPORTS = [
@@ -54,12 +55,15 @@ function Stepper({ current }) {
   );
 }
 
-function SportCard({ sp, selected, onToggle }) {
+function SportCard({ sp, selected, onToggle, availability }) {
   const img = sportImages[sp.slug];
+  const full = availability?.full && !selected;
+  const low = availability && !availability.full && availability.spotsLeft <= 3;
+
   return (
     <div
-      className={`sport-card ${selected ? 'sport-card--selected' : ''}`}
-      onClick={() => onToggle(sp.slug)}
+      className={`sport-card ${selected ? 'sport-card--selected' : ''} ${full ? 'sport-card--full' : ''}`}
+      onClick={() => { if (!full) onToggle(sp.slug); }}
     >
       <div className="sport-card__img">
         {img ? (
@@ -68,6 +72,7 @@ function SportCard({ sp, selected, onToggle }) {
           <div className="sport-card__img-placeholder">{sp.name}</div>
         )}
         <div className="sport-card__check">{selected ? '✓' : ''}</div>
+        {full && <div className="sport-card__full">FULL</div>}
       </div>
       <div className="sport-card__body">
         <div className="sport-card__name">{sp.name}</div>
@@ -75,6 +80,7 @@ function SportCard({ sp, selected, onToggle }) {
           <span>{sp.gender}</span>
           <span className="sport-card__fee">{fmt(sp.fee)}</span>
         </div>
+        {low && <div className="sport-card__left">Only {availability.spotsLeft} slot(s) left</div>}
       </div>
     </div>
   );
@@ -129,6 +135,8 @@ export default function RegistrationPage() {
   const [regId, setRegId] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState('');
+  const [duplicateId, setDuplicateId] = useState('');
+  const [meta, setMeta] = useState(null);
 
   // Step 1 fields
   const [college, setCollege] = useState('');
@@ -150,6 +158,18 @@ export default function RegistrationPage() {
   const [agreed, setAgreed] = useState(false);
 
   const filteredSports = catFilter === 'All' ? SPORTS : SPORTS.filter(s => s.cat === catFilter);
+
+  // Live availability so full sports are visible before the form is submitted.
+  useEffect(() => {
+    api('/api/meta')
+      .then(setMeta)
+      .catch(() => setMeta(null));
+  }, []);
+
+  const availability = useMemo(() => {
+    if (!meta?.sports) return {};
+    return Object.fromEntries(meta.sports.map(s => [s.slug, s]));
+  }, [meta]);
   const chosenSports = useMemo(() => SPORTS.filter(s => selectedSports.has(s.slug)), [selectedSports]);
 
   const toggleSport = useCallback((slug) => {
@@ -174,26 +194,19 @@ export default function RegistrationPage() {
   const nextStep = () => { if (canNext()) setStep(s => s + 1); };
   const prevStep = () => setStep(s => s - 1);
 
-  const API_URL = 'https://energy-cup-backend-192e.onrender.com';
-
   const handleSubmit = async () => {
     if (!agreed || submitting) return;
 
     setSubmitting(true);
     setSubmitError('');
-
-    const chosen = SPORTS.filter(s => selectedSports.has(s.slug));
-    const subtotal = chosen.reduce((sum, s) => sum + s.fee, 0);
-    const disc = getDiscount(chosen.length);
-    const discAmt = Math.round(subtotal * disc.pct / 100);
-    const accomTotal = accom * 600;
-    const totalFee = subtotal - discAmt + accomTotal;
+    setDuplicateId('');
 
     const squadsData = {};
     chosenSports.forEach(sp => {
       squadsData[sp.slug] = squads[sp.slug] || sp.squad;
     });
 
+    // The server recalculates the fee; these values are only a display hint.
     const payload = {
       college,
       city,
@@ -204,36 +217,21 @@ export default function RegistrationPage() {
       selectedSports: Array.from(selectedSports),
       squads: squadsData,
       accommodation: accom,
-      totalFee,
-      discount: discAmt,
     };
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 90000);
-
     try {
-      const response = await fetch(`${API_URL}/api/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-        signal: controller.signal,
-      });
-
-      const data = await response.json().catch(() => ({}));
-
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || `Server returned ${response.status}`);
-      }
+      const data = await api('/api/register', { method: 'POST', body: payload });
 
       setRegId(data.registrationId);
       setSubmitted(true);
     } catch (err) {
-      const msg = err.name === 'AbortError'
-        ? 'Request timed out. The backend may be waking up — please try again in 30 seconds.'
-        : err.message || 'Could not reach the server. Check your internet and try again.';
+      if (err.body?.code === 'DUPLICATE') setDuplicateId(err.body.registrationId || '');
+      if (err.body?.code === 'SPORT_FULL') {
+        api('/api/meta').then(setMeta).catch(() => {});
+      }
+      const msg = err.message || 'Could not reach the server. Check your internet and try again.';
       setSubmitError(msg);
     } finally {
-      clearTimeout(timer);
       setSubmitting(false);
     }
   };
@@ -323,7 +321,13 @@ export default function RegistrationPage() {
               </div>
               <div className="sport-grid">
                 {filteredSports.map(sp => (
-                  <SportCard key={sp.slug} sp={sp} selected={selectedSports.has(sp.slug)} onToggle={toggleSport} />
+                  <SportCard
+                    key={sp.slug}
+                    sp={sp}
+                    selected={selectedSports.has(sp.slug)}
+                    onToggle={toggleSport}
+                    availability={availability[sp.slug]}
+                  />
                 ))}
               </div>
               <FeeSummary selectedSlugs={selectedSports} />
@@ -417,6 +421,13 @@ export default function RegistrationPage() {
                 {submitError && (
                   <div style={{ marginTop: '12px', padding: '10px 14px', background: '#2a0f0f', color: '#ffb4b4', border: '1px solid #ff6b6b', borderRadius: '8px', fontSize: '14px' }}>
                     ⚠ {submitError}
+                    {duplicateId && (
+                      <div style={{ marginTop: '8px' }}>
+                        <Link to="/team" style={{ color: '#e6cf86' }}>
+                          Open the team portal →
+                        </Link>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>

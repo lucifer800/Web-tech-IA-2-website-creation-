@@ -443,3 +443,31 @@
   .form-grid { grid-template-columns: 1fr; }
   .accom-row { flex-direction: column; align-items: flex-start; }
 }
+
+/* Capacity states on sport cards */
+.sport-card--full {
+  opacity: 0.45;
+  cursor: not-allowed;
+  filter: grayscale(0.7);
+}
+.sport-card--full:hover {
+  transform: none;
+}
+.sport-card__full {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  background: var(--accent-orange);
+  color: #fff;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+.sport-card__left {
+  margin-top: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--accent-orange);
+  letter-spacing: 0.03em;
+}

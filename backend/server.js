@@ -29,9 +29,13 @@ function isAllowedOrigin(origin) {
 
 app.use(cors({
   origin: (origin, cb) => cb(null, !origin || isAllowedOrigin(origin)),
-  methods: ['GET', 'POST', 'OPTIONS'],
-  allowedHeaders: ['Content-Type'],
+  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+
+// The Razorpay webhook needs the untouched request bytes to check its
+// signature, so this router is mounted before the JSON body parser.
+app.use('/api/payment', require('./routes/payment'));
 
 app.use(express.json({ limit: '100kb' }));
 
@@ -48,9 +52,13 @@ mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/energy-cu
   .catch(err => console.log('MongoDB error:', err));
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/meta', require('./routes/meta'));
 
 app.post('/api/register', registerLimiter, require('./routes/register'));
-app.get('/api/registrations', require('./routes/getRegistrations'));
+app.get('/api/verify/:token', require('./routes/verifyEmail'));
+
+app.use('/api/team', require('./routes/team'));
+app.use('/api/admin', require('./routes/admin'));
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {

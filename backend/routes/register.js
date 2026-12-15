@@ -3,6 +3,8 @@ const axios = require('axios');
 const Registration = require('../models/Registration');
 const { generatePDF } = require('../services/pdfService');
 const { sendConfirmationEmail } = require('../services/emailService');
+const { createVerifyToken } = require('../services/tokens');
+const { SPORTS_BY_SLUG, computeFee, isRegistrationOpen, DEADLINE } = require('../config/event');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^[+\d][\d\s-]{7,19}$/;
@@ -50,12 +52,31 @@ function sanitize(s, max = 200) {
   return typeof s === 'string' ? s.trim().slice(0, max) : s;
 }
 
-async function deliverConfirmation(registration) {
+function normalizePhone(phone) {
+  return String(phone || '').replace(/[\s-]/g, '');
+}
+
+// Reject a sport whose team count already reached its cap.
+async function findFullSports(slugs) {
+  const full = [];
+  for (const slug of slugs) {
+    const sport = SPORTS_BY_SLUG[slug];
+    if (!sport) continue;
+    const taken = await Registration.countDocuments({
+      selectedSports: slug,
+      paymentStatus: { $ne: 'refunded' },
+    });
+    if (taken >= sport.capacity) full.push(sport.name);
+  }
+  return full;
+}
+
+async function deliverConfirmation(registration, verifyUrl) {
   try {
     const pdfBuffer = Buffer.from(generatePDF(registration));
     registration.pdfGenerated = true;
 
-    const { success } = await sendConfirmationEmail(registration, pdfBuffer);
+    const { success } = await sendConfirmationEmail(registration, pdfBuffer, verifyUrl);
     registration.emailSent = success;
 
     await registration.save();
@@ -67,6 +88,13 @@ async function deliverConfirmation(registration) {
 
 async function handleRegister(req, res) {
   try {
+    if (!isRegistrationOpen()) {
+      return res.status(403).json({
+        error: `Registration closed on ${DEADLINE.toLocaleDateString('en-IN', { dateStyle: 'long' })}.`,
+        code: 'REGISTRATION_CLOSED',
+      });
+    }
+
     const b = req.body || {};
     const college = sanitize(b.college);
     const city = sanitize(b.city, 100);
@@ -74,11 +102,11 @@ async function handleRegister(req, res) {
     const designation = sanitize(b.designation, 100);
     const phone = sanitize(b.phone, 20);
     const email = sanitize(b.email, 150);
-    const selectedSports = Array.isArray(b.selectedSports) ? b.selectedSports.slice(0, 50) : null;
-    const accommodation = sanitize(b.accommodation, 50);
+    const rawSports = Array.isArray(b.selectedSports) ? b.selectedSports.slice(0, 50) : null;
+    const accommodation = Math.max(0, Math.min(500, Number(b.accommodation) || 0));
     const captchaToken = b.captchaToken;
 
-    if (!college || !city || !leader || !phone || !email || !selectedSports || selectedSports.length === 0) {
+    if (!college || !city || !leader || !phone || !email || !rawSports || rawSports.length === 0) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
     if (!EMAIL_RE.test(email)) {
@@ -87,8 +115,12 @@ async function handleRegister(req, res) {
     if (!PHONE_RE.test(phone)) {
       return res.status(400).json({ error: 'Invalid phone number' });
     }
-    if (typeof b.totalFee !== 'undefined' && (typeof b.totalFee !== 'number' || b.totalFee < 0 || b.totalFee > 10_000_000)) {
-      return res.status(400).json({ error: 'Invalid fee' });
+
+    // Only known sport slugs are accepted; unknown entries are a bad request.
+    const uniqueRequested = new Set(rawSports);
+    const selectedSports = [...uniqueRequested].filter(s => SPORTS_BY_SLUG[s]);
+    if (selectedSports.length !== uniqueRequested.size) {
+      return res.status(400).json({ error: 'Unknown sport in selection' });
     }
 
     const captchaOk = await verifyCaptcha(captchaToken, req.ip);
@@ -96,30 +128,81 @@ async function handleRegister(req, res) {
       return res.status(400).json({ error: 'Captcha verification failed' });
     }
 
+    const normalizedEmail = email.toLowerCase();
+    const existing = await Registration.findOne({
+      $or: [{ email: normalizedEmail }, { phone }, { phone: normalizePhone(phone) }],
+    }).select('registrationId email phone');
+
+    if (existing) {
+      const field = existing.email === normalizedEmail ? 'email address' : 'phone number';
+      return res.status(409).json({
+        error: `This ${field} is already registered (ID ${existing.registrationId}). Use the team login to view your entry.`,
+        code: 'DUPLICATE',
+        registrationId: existing.registrationId,
+      });
+    }
+
+    const fullSports = await findFullSports(selectedSports);
+    if (fullSports.length) {
+      return res.status(403).json({
+        error: `These sports are full: ${fullSports.join(', ')}. Please deselect them and try again.`,
+        code: 'SPORT_FULL',
+        fullSports,
+      });
+    }
+
+    // Server-side fee is authoritative; any client-supplied total is ignored.
+    const fee = computeFee(selectedSports, accommodation);
+
+    const squads = {};
+    for (const slug of selectedSports) {
+      const max = SPORTS_BY_SLUG[slug].squad;
+      const asked = Number(b.squads?.[slug]);
+      squads[slug] = Number.isFinite(asked) ? Math.max(1, Math.min(max, Math.round(asked))) : max;
+    }
+
+    const verify = createVerifyToken();
+
     const registration = await saveWithUniqueId({
       college,
       city,
       leader,
       designation,
       phone,
-      email,
+      email: normalizedEmail,
       selectedSports,
-      squads: b.squads,
+      squads,
       accommodation,
-      totalFee: b.totalFee,
-      discount: b.discount,
+      totalFee: fee.totalFee,
+      discount: fee.discount,
+      paymentStatus: 'unpaid',
+      emailVerified: false,
+      verifyTokenHash: verify.hash,
+      verifyTokenExpires: verify.expires,
     });
-    const registrationId = registration.registrationId;
+
+    const base = process.env.PUBLIC_SITE_URL || 'http://localhost:5173';
+    const verifyUrl = `${base.replace(/\/$/, '')}/verify/${verify.token}`;
 
     res.json({
       success: true,
-      registrationId,
-      message: `Registration successful! ID: ${registrationId}`,
+      registrationId: registration.registrationId,
+      message: `Registration successful! ID: ${registration.registrationId}`,
       emailSent: 'pending',
-      registration,
+      fee,
+      registration: {
+        registrationId: registration.registrationId,
+        college: registration.college,
+        leader: registration.leader,
+        email: registration.email,
+        selectedSports: registration.selectedSports,
+        totalFee: registration.totalFee,
+        paymentStatus: registration.paymentStatus,
+        emailVerified: registration.emailVerified,
+      },
     });
 
-    deliverConfirmation(registration);
+    deliverConfirmation(registration, verifyUrl);
   } catch (error) {
     console.error('Registration error:', error);
     res.status(500).json({ error: 'Registration failed' });

@@ -28,3 +28,4 @@ backend/.env
 *.njsproj
 *.sln
 *.sw?
+ADMIN_CREDENTIALS.local.txt

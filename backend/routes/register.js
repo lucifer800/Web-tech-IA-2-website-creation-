@@ -50,6 +50,21 @@ function sanitize(s, max = 200) {
   return typeof s === 'string' ? s.trim().slice(0, max) : s;
 }
 
+async function deliverConfirmation(registration) {
+  try {
+    const pdfBuffer = Buffer.from(generatePDF(registration));
+    registration.pdfGenerated = true;
+
+    const { success } = await sendConfirmationEmail(registration, pdfBuffer);
+    registration.emailSent = success;
+
+    await registration.save();
+    console.log(`Confirmation for ${registration.registrationId}: email ${success ? 'sent' : 'failed'}`);
+  } catch (err) {
+    console.error(`Confirmation for ${registration.registrationId} failed:`, err.message);
+  }
+}
+
 async function handleRegister(req, res) {
   try {
     const b = req.body || {};
@@ -96,32 +111,15 @@ async function handleRegister(req, res) {
     });
     const registrationId = registration.registrationId;
 
-    let pdfBuffer = null;
-    try {
-      pdfBuffer = Buffer.from(generatePDF(registration));
-    } catch (pdfError) {
-      console.log('PDF generation failed:', pdfError.message);
-    }
-
-    let emailSent = false;
-    if (pdfBuffer) {
-      const emailResult = await sendConfirmationEmail(registration, pdfBuffer);
-      emailSent = emailResult.success;
-
-      if (emailSent) {
-        registration.emailSent = true;
-        registration.pdfGenerated = true;
-        await registration.save();
-      }
-    }
-
     res.json({
       success: true,
       registrationId,
       message: `Registration successful! ID: ${registrationId}`,
-      emailSent,
+      emailSent: 'pending',
       registration,
     });
+
+    deliverConfirmation(registration);
   } catch (error) {
     console.error('Registration error:', error);
     res.status(500).json({ error: 'Registration failed' });

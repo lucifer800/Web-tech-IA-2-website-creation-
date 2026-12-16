@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { footerColumns } from '../data/navigation';
+import pdeuSportsLogo from '../assets/pdeu-sports-logo.png';
 import './Footer.css';
 
 function Footer() {
@@ -10,6 +11,14 @@ function Footer() {
           <Link to="/" className="footer__logo">
             Energy Cup <span className="footer__accent">'27</span>
           </Link>
+          <img
+            className="footer__crest"
+            src={pdeuSportsLogo}
+            alt="Sports PDEU — Pandit Deendayal Energy University sports committee crest"
+            width="110"
+            height="142"
+            loading="lazy"
+          />
           <p className="footer__address">
             Sports Committee, OSAIL<br />
             Pandit Deendayal Energy University<br />

@@ -25,6 +25,12 @@
   color: var(--accent-orange);
 }
 
+.footer__crest {
+  width: 110px;
+  height: auto;
+  margin: 20px 0 4px;
+}
+
 .footer__address {
   margin: 10px 0 0;
   font-size: 14px;

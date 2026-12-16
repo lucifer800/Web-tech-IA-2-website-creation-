@@ -96,7 +96,7 @@
 .btn--ghost { background: transparent !important; }
 
 .admin-error {
-  background: rgba(242, 101, 34, 0.12);
+  background: rgba(var(--accent-orange-rgb), 0.12);
   border: 1px solid var(--accent-orange);
   color: var(--accent-orange-light);
   border-radius: 8px;

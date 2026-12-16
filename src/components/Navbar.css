@@ -7,7 +7,7 @@
   justify-content: space-between;
   gap: 24px;
   padding: 14px var(--page-gutter);
-  background: rgba(6, 18, 42, 0.88);
+  background: rgba(var(--bg-primary-rgb), 0.88);
   backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border-dark);
 }
@@ -87,6 +87,31 @@
 .navbar__cta:hover {
   background: var(--accent-amber);
   color: var(--bg-primary);
+}
+
+.navbar__theme {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 1px solid var(--border-light);
+  background: transparent;
+  color: var(--text-secondary);
+  transition: color 0.2s, border-color 0.2s, background 0.2s;
+}
+
+.navbar__theme:hover {
+  color: var(--accent-orange);
+  border-color: var(--accent-orange);
+  background: rgba(var(--accent-orange-rgb), 0.1);
+}
+
+.navbar__theme:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
 }
 
 .navbar__burger {

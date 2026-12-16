@@ -10,7 +10,7 @@
 .hero__bg {
   position: absolute;
   inset: -60px 0 0 0;
-  background: repeating-linear-gradient(135deg, #0f2342 0 14px, #0c1e3a 14px 28px);
+  background: repeating-linear-gradient(135deg, var(--bg-tertiary) 0 14px, var(--stripe-alt) 14px 28px);
   will-change: transform;
 }
 
@@ -20,14 +20,14 @@
   right: var(--page-gutter);
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #4a5161;
+  color: var(--text-faint);
   letter-spacing: 0.1em;
 }
 
 .hero__overlay {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(6, 18, 42, 0.15) 0%, rgba(6, 18, 42, 0.6) 50%, #06122a 100%);
+  background: linear-gradient(180deg, rgba(var(--bg-primary-rgb), 0.15) 0%, rgba(var(--bg-primary-rgb), 0.6) 50%, var(--bg-primary) 100%);
 }
 
 .hero__charge-bar {
@@ -141,7 +141,7 @@
   justify-self: end;
   width: 100%;
   max-width: 520px;
-  background: rgba(13, 16, 22, 0.92);
+  background: var(--surface-glass);
   border: 1px solid var(--border-mid);
   animation: rise 0.9s 0.2s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }

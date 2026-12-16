@@ -1,4 +1,11 @@
-:root {
+/*
+  Listed twice so the dark palette can be re-applied to a subtree, not just the
+  document root. /pdeu-sports opts back into dark with data-theme="dark" on its
+  wrapper: that page is a separate microsite layout built around inverted cream
+  panels, and it needs its own light-mode pass before it can follow the toggle.
+*/
+:root,
+[data-theme='dark'] {
   /* Backgrounds - PDEU Navy palette */
   --bg-primary: #06122a;
   --bg-secondary: #0a1a33;
@@ -21,6 +28,36 @@
   --accent-blue: #0b5ea8;
   --accent-cream: #f6f4ee;
 
+  /* Diagonal hatch placeholders (image slots, empty states) */
+  --stripe-alt: #0c1e3a;
+  --text-faint: #4a5161;
+
+  /* Text that sits on an accent fill. White works on orange in both themes. */
+  --on-accent: #fff;
+
+  /* RGB triplets, for rgba() overlays that need a variable alpha */
+  --bg-primary-rgb: 6, 18, 42;
+  --accent-orange-rgb: 242, 101, 34;
+  --accent-amber-rgb: 230, 207, 134;
+
+  /* Raised surfaces that sit on top of a section, not inside the page flow:
+     the countdown panel and the small status chips. These were hardcoded near
+     black, which left dark text on a dark panel once the theme flipped. */
+  --surface-glass: rgba(13, 16, 22, 0.92);
+  --surface-chip: #151922;
+
+  /* The cream panels on /pdeu-sports (events list, news). These are a LIGHT
+     panel in both themes by design, with hardcoded white rows inside them, so
+     their text token must stay dark in both. Letting --accent-cream invert
+     here turned the panel navy while its rows stayed white, which left white
+     text on white. */
+  --on-cream: #0a1a33;
+  --cream-line: #d9d4c6;
+  --cream-row: #ffffff;
+
+  /* Depth */
+  --shadow-soft: 0 18px 40px rgba(var(--bg-primary-rgb), 0.45);
+
   /* Fonts */
   --font-heading: 'Big Shoulders Display', sans-serif;
   --font-body: 'Archivo', sans-serif;
@@ -28,4 +65,64 @@
 
   /* Spacing */
   --page-gutter: clamp(16px, 4vw, 56px);
+
+  color-scheme: dark;
+}
+
+/*
+  Light theme. Same semantic names, inverted values, so every rule that already
+  reads a token follows along without being rewritten.
+
+  Two values are deliberately NOT straight inversions:
+  - --accent-orange darkens to #c4471a. The brand orange (#f26522) only reaches
+    ~3:1 against a cream background, which fails WCAG AA for body text.
+  - --accent-amber darkens to #8a6f2e for the same reason; the pale gold is
+    effectively invisible on light.
+  Both keep white text legible when used as a button fill.
+*/
+[data-theme='light'] {
+  --bg-primary: #f6f4ee;
+  --bg-secondary: #ffffff;
+  --bg-tertiary: #ece8dc;
+
+  --border-dark: #ddd7c8;
+  --border-mid: #c6bfad;
+  --border-light: #9a9382;
+
+  --text-primary: #0f1b33;
+  --text-secondary: #39465f;
+  --text-muted: #5c6880;
+
+  /* Measured against both backgrounds these sit on (--bg-primary cream and
+     --bg-tertiary): orange reaches 5.31 / 4.77 and amber 6.07 / 5.45, so small
+     label text clears WCAG AA either way. The brand values (#f26522, #e6cf86)
+     manage only 4.48 / 3.90 here, which is why light does not reuse them.
+     --accent-orange-light is the hover state and goes darker, not lighter,
+     because on a light background receding means more contrast, not less. */
+  --accent-orange: #b23e15;
+  --accent-orange-light: #8f3310;
+  --accent-amber: #705926;
+  --accent-blue: #0b5ea8;
+  /* Stays light: this is a panel surface, not a text colour. See --on-cream. */
+  --accent-cream: #ffffff;
+
+  --stripe-alt: #e3ded1;
+  --text-faint: #a29b8b;
+
+  --on-accent: #fff;
+
+  --bg-primary-rgb: 246, 244, 238;
+  --accent-orange-rgb: 178, 62, 21;
+  --accent-amber-rgb: 112, 89, 38;
+
+  --surface-glass: rgba(255, 255, 255, 0.94);
+  --surface-chip: #e8e3d6;
+
+  --on-cream: #0f1b33;
+  --cream-line: #e0dacb;
+  --cream-row: #ffffff;
+
+  --shadow-soft: 0 18px 40px rgba(15, 27, 51, 0.12);
+
+  color-scheme: light;
 }

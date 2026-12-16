@@ -67,7 +67,7 @@
   grid-column: span 2;
   position: relative;
   min-height: 460px;
-  background: repeating-linear-gradient(135deg, #0f2342 0 12px, #0c1e3a 12px 24px);
+  background: repeating-linear-gradient(135deg, var(--bg-tertiary) 0 12px, var(--stripe-alt) 12px 24px);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -80,7 +80,7 @@
   left: 18px;
   font-family: var(--font-mono);
   font-size: 11px;
-  color: #4a5161;
+  color: var(--text-faint);
 }
 
 .legacy__play {

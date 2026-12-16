@@ -73,7 +73,7 @@
 .faq__map {
   position: relative;
   min-height: 300px;
-  background: repeating-linear-gradient(135deg, #0f2342 0 10px, #0c1e3a 10px 20px);
+  background: repeating-linear-gradient(135deg, var(--bg-tertiary) 0 10px, var(--stripe-alt) 10px 20px);
   border: 1px solid var(--border-dark);
 }
 
@@ -83,7 +83,7 @@
   left: 16px;
   font-family: var(--font-mono);
   font-size: 10px;
-  color: #4a5161;
+  color: var(--text-faint);
 }
 
 .faq__reach {

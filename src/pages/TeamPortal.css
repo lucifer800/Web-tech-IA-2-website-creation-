@@ -89,7 +89,7 @@
 .team-offline { margin-top: 1rem; line-height: 1.5; }
 
 .team-error {
-  background: rgba(242, 101, 34, 0.12);
+  background: rgba(var(--accent-orange-rgb), 0.12);
   border: 1px solid var(--accent-orange);
   color: var(--accent-orange-light);
   border-radius: 8px;
@@ -99,7 +99,7 @@
   line-height: 1.45;
 }
 .team-notice {
-  background: rgba(230, 207, 134, 0.12);
+  background: rgba(var(--accent-amber-rgb), 0.12);
   border: 1px solid var(--accent-amber);
   color: var(--accent-amber);
   border-radius: 8px;

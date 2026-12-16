@@ -14,7 +14,7 @@
   font-weight: 900;
   font-size: 34vw;
   line-height: 0.8;
-  color: rgba(6, 18, 42, 0.1);
+  color: rgba(var(--bg-primary-rgb), 0.1);
   pointer-events: none;
 }
 
@@ -72,5 +72,5 @@
 }
 
 .register__cta--outline:hover {
-  background: rgba(6, 18, 42, 0.1);
+  background: rgba(var(--bg-primary-rgb), 0.1);
 }

@@ -20,7 +20,11 @@ function PDEUSports() {
   const sportOptions = ['All sports', ...sports.map(s => s.name)];
 
   return (
-    <div className="pdeu">
+    // Pinned to the dark palette. This page is a separate microsite layout
+    // built around inverted cream panels whose text colours are entangled with
+    // the surface tokens; it needs its own light-mode pass before it can
+    // follow the site toggle. Until then it renders as designed.
+    <div className="pdeu" data-theme="dark">
       <div className="pdeu__topbar">
         <span>Sports Committee · OSAIL</span>
         <div className="pdeu__topbar-links">

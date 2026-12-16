@@ -134,7 +134,7 @@
 }
 
 .schedule__row--data:hover {
-  background: #0f2342;
+  background: var(--bg-tertiary);
 }
 
 .schedule__time {
@@ -165,7 +165,7 @@
   padding: 5px 10px;
   font-family: var(--font-mono);
   font-size: 11px;
-  background: #151922;
+  background: var(--surface-chip);
   color: var(--text-secondary);
 }
 

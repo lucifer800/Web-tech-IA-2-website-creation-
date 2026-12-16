@@ -4,6 +4,7 @@ const Registration = require('../models/Registration');
 const { requireTeam } = require('../middleware/auth');
 const { signTeamToken, createVerifyToken } = require('../services/tokens');
 const { sendVerificationEmail } = require('../services/emailService');
+const { passQrDataUrl } = require('../services/qrService');
 const { SPORTS_BY_SLUG } = require('../config/event');
 
 const router = express.Router();
@@ -57,7 +58,12 @@ router.post('/login', loginLimiter, async (req, res) => {
       return res.status(401).json({ error: 'No registration matches that ID and email.' });
     }
 
-    res.json({ success: true, token: signTeamToken(reg), team: publicView(reg) });
+    res.json({
+      success: true,
+      token: signTeamToken(reg),
+      team: publicView(reg),
+      qr: await passQrDataUrl(reg.registrationId),
+    });
   } catch (error) {
     console.error('Team login error:', error);
     res.status(500).json({ error: 'Login failed' });
@@ -68,7 +74,7 @@ router.get('/me', requireTeam, async (req, res) => {
   try {
     const reg = await Registration.findOne({ registrationId: req.auth.sub });
     if (!reg) return res.status(404).json({ error: 'Registration not found' });
-    res.json({ success: true, team: publicView(reg) });
+    res.json({ success: true, team: publicView(reg), qr: await passQrDataUrl(reg.registrationId) });
   } catch (error) {
     console.error('Team fetch error:', error);
     res.status(500).json({ error: 'Could not load registration' });

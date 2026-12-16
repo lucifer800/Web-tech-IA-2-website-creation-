@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const axios = require('axios');
 const Registration = require('../models/Registration');
 const { generatePDF } = require('../services/pdfService');
+const { passQrDataUrl } = require('../services/qrService');
 const { sendConfirmationEmail } = require('../services/emailService');
 const { createVerifyToken } = require('../services/tokens');
 const { SPORTS_BY_SLUG, computeFee, isRegistrationOpen, DEADLINE } = require('../config/event');
@@ -73,7 +74,9 @@ async function findFullSports(slugs) {
 
 async function deliverConfirmation(registration, verifyUrl) {
   try {
-    const pdfBuffer = Buffer.from(generatePDF(registration));
+    // The gate pass goes on page 2 of the same PDF.
+    const { dataUrl } = await passQrDataUrl(registration.registrationId);
+    const pdfBuffer = Buffer.from(generatePDF(registration, dataUrl));
     registration.pdfGenerated = true;
 
     const { success } = await sendConfirmationEmail(registration, pdfBuffer, verifyUrl);

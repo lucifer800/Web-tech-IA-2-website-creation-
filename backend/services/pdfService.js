@@ -42,7 +42,7 @@ function numberToWords(num) {
   return result.trim();
 }
 
-function generatePDF(registration) {
+function generatePDF(registration, passQr) {
   try {
     const doc = new jsPDF();
     const pageWidth = doc.internal.pageSize.getWidth();
@@ -347,6 +347,106 @@ function generatePDF(registration) {
       align: 'center',
       url: 'https://www.instagram.com/sports_pdeu/'
     });
+
+    // ===== PAGE 2: VENUE PASS =====
+    // Kept on its own page so it can be printed or shown on a phone at the
+    // gate without the invoice clutter around it.
+    if (passQr) {
+      doc.addPage();
+
+      doc.setFillColor(6, 18, 42);
+      doc.rect(0, 0, pageWidth, 42, 'F');
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(20);
+      doc.setFont('helvetica', 'bold');
+      doc.text("ENERGY CUP '27", pageWidth / 2, 20, { align: 'center' });
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(230, 207, 134);
+      doc.text('CONTINGENT ENTRY PASS', pageWidth / 2, 30, { align: 'center' });
+      doc.setTextColor(255, 255, 255);
+      doc.setFontSize(8);
+      doc.text('PDEU - Raisan, Gandhinagar', pageWidth / 2, 37, { align: 'center' });
+
+      let py = 58;
+      doc.setTextColor(0, 0, 0);
+      doc.setFontSize(16);
+      doc.setFont('helvetica', 'bold');
+      doc.text(String(registration.college || '').slice(0, 42), pageWidth / 2, py, { align: 'center' });
+
+      py += 7;
+      doc.setFontSize(10);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(90, 90, 90);
+      doc.text(String(registration.city || ''), pageWidth / 2, py, { align: 'center' });
+
+      // The QR itself.
+      const qrSize = 72;
+      py += 8;
+      doc.addImage(passQr, 'PNG', (pageWidth - qrSize) / 2, py, qrSize, qrSize);
+      py += qrSize + 9;
+
+      doc.setFontSize(13);
+      doc.setFont('courier', 'bold');
+      doc.setTextColor(6, 18, 42);
+      doc.text(String(registration.registrationId || ''), pageWidth / 2, py, { align: 'center' });
+
+      py += 8;
+      doc.setFontSize(9);
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(90, 90, 90);
+      doc.text('Show this code at the registration desk on arrival.', pageWidth / 2, py, { align: 'center' });
+
+      // Who and what is covered by this pass.
+      py += 12;
+      const squadTotal = Object.values(registration.squads || {}).reduce(
+        (a, b) => a + (Number(b) || 0), 0
+      );
+      const sportNames = (registration.selectedSports || [])
+        .map(s => SPORTS_BY_SLUG[s]?.name || s)
+        .join(', ');
+
+      doc.setDrawColor(200, 200, 200);
+      doc.setLineWidth(0.3);
+      doc.line(margin + 10, py, rightCol - 10, py);
+      py += 7;
+
+      doc.setFontSize(9);
+      doc.setTextColor(0, 0, 0);
+      const rows = [
+        ['Contingent leader', String(registration.leader || '')],
+        ['Phone', String(registration.phone || '')],
+        ['Squad members', String(squadTotal)],
+        ['Accommodation', registration.accommodation ? `${registration.accommodation} person(s)` : 'None'],
+      ];
+      rows.forEach(([label, value]) => {
+        doc.setFont('helvetica', 'normal');
+        doc.setTextColor(110, 110, 110);
+        doc.text(label, margin + 12, py);
+        doc.setFont('helvetica', 'bold');
+        doc.setTextColor(0, 0, 0);
+        doc.text(value, rightCol - 12, py, { align: 'right' });
+        py += 6.5;
+      });
+
+      py += 2;
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(110, 110, 110);
+      doc.text('Events', margin + 12, py);
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(0, 0, 0);
+      doc.text(doc.splitTextToSize(sportNames, 95), rightCol - 12, py, { align: 'right' });
+
+      doc.setFontSize(7.5);
+      doc.setFont('helvetica', 'italic');
+      doc.setTextColor(120, 120, 120);
+      doc.text(
+        'This pass is valid for one contingent. Carry college ID proof for every squad member.',
+        pageWidth / 2,
+        pageHeight - 14,
+        { align: 'center' }
+      );
+    }
 
     return doc.output('arraybuffer');
   } catch (error) {

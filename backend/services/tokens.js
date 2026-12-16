@@ -36,6 +36,38 @@ function signAdminToken(username) {
   return jwt.sign({ sub: username, role: 'admin' }, requireSecret(), { expiresIn: '12h' });
 }
 
+// Venue pass codes: printed as a QR on the invoice, scanned at the gate.
+// Derived from the registration ID, so the same registration always yields
+// the same code and a reprinted invoice stays valid. Nothing is stored; the
+// HMAC is what stops someone drawing their own QR for a team that never paid.
+function passSignature(registrationId) {
+  return crypto
+    .createHmac('sha256', requireSecret())
+    .update(`pass:${registrationId}`)
+    .digest('hex')
+    .slice(0, 20);
+}
+
+function createPassCode(registrationId) {
+  return `${registrationId}.${passSignature(registrationId)}`;
+}
+
+// Returns the registration ID, or null if the code was forged or malformed.
+function verifyPassCode(code) {
+  const raw = String(code || '').trim();
+  const dot = raw.lastIndexOf('.');
+  if (dot < 1) return null;
+
+  const registrationId = raw.slice(0, dot).toUpperCase();
+  const given = raw.slice(dot + 1).toLowerCase();
+  if (!/^[A-Z0-9-]{6,40}$/.test(registrationId) || !/^[a-f0-9]{20}$/.test(given)) return null;
+
+  const expected = passSignature(registrationId);
+  // Both are 20 hex chars by the checks above, so the lengths always match.
+  const ok = crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+  return ok ? registrationId : null;
+}
+
 function verifyJwt(token) {
   try {
     return jwt.verify(token, requireSecret());
@@ -44,4 +76,12 @@ function verifyJwt(token) {
   }
 }
 
-module.exports = { createVerifyToken, hashToken, signTeamToken, signAdminToken, verifyJwt };
+module.exports = {
+  createVerifyToken,
+  hashToken,
+  signTeamToken,
+  signAdminToken,
+  verifyJwt,
+  createPassCode,
+  verifyPassCode,
+};

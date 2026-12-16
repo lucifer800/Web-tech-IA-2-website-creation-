@@ -3,7 +3,7 @@ const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const Registration = require('../models/Registration');
 const { requireAdmin } = require('../middleware/auth');
-const { signAdminToken } = require('../services/tokens');
+const { signAdminToken, verifyPassCode } = require('../services/tokens');
 const { sendPaymentReceipt } = require('../services/emailService');
 const { SPORTS, SPORTS_BY_SLUG } = require('../config/event');
 
@@ -182,12 +182,68 @@ router.patch('/registrations/:registrationId', requireAdmin, async (req, res) =>
   }
 });
 
+// Gate check-in. Accepts either a scanned pass code or a bare registration ID
+// typed in by hand, so a dead phone camera never blocks the queue.
+router.post('/checkin', requireAdmin, async (req, res) => {
+  try {
+    const input = String(req.body?.code || '').trim();
+    if (!input) return res.status(400).json({ error: 'Nothing scanned' });
+
+    // A scanned QR carries a signature; a typed ID does not.
+    const signed = verifyPassCode(input);
+    const manual = !signed;
+    const registrationId = signed || input.toUpperCase();
+
+    if (!/^[A-Z0-9-]{6,40}$/.test(registrationId)) {
+      return res.status(400).json({ error: 'That is not a valid pass or registration ID.' });
+    }
+
+    const reg = await Registration.findOne({ registrationId });
+    if (!reg) {
+      return res.status(404).json({ error: `No registration found for ${registrationId}` });
+    }
+
+    const already = reg.checkedIn;
+    if (!already) {
+      reg.checkedIn = true;
+      reg.checkedInAt = new Date();
+      await reg.save();
+    }
+
+    res.json({
+      success: true,
+      alreadyCheckedIn: already,
+      manual,
+      team: {
+        registrationId: reg.registrationId,
+        college: reg.college,
+        city: reg.city,
+        leader: reg.leader,
+        phone: reg.phone,
+        paymentStatus: reg.paymentStatus,
+        totalFee: reg.totalFee,
+        amountPaid: reg.amountPaid,
+        accommodation: reg.accommodation,
+        checkedInAt: reg.checkedInAt,
+        sports: (reg.selectedSports || []).map(slug => ({
+          name: SPORTS_BY_SLUG[slug]?.name || slug,
+          squad: reg.squads?.[slug] ?? null,
+        })),
+      },
+    });
+  } catch (error) {
+    console.error('Check-in error:', error);
+    res.status(500).json({ error: 'Check-in failed' });
+  }
+});
+
 router.get('/stats', requireAdmin, async (_req, res) => {
   try {
-    const [all, paid, verified, revenueAgg, perSport] = await Promise.all([
+    const [all, paid, verified, checkedIn, revenueAgg, perSport] = await Promise.all([
       Registration.countDocuments({}),
       Registration.countDocuments({ paymentStatus: 'paid' }),
       Registration.countDocuments({ emailVerified: true }),
+      Registration.countDocuments({ checkedIn: true }),
       Registration.aggregate([
         { $group: { _id: null, collected: { $sum: '$amountPaid' }, billed: { $sum: '$totalFee' } } },
       ]),
@@ -207,6 +263,7 @@ router.get('/stats', requireAdmin, async (_req, res) => {
         unpaid: all - paid,
         verified,
         unverified: all - verified,
+        checkedIn,
         revenueCollected: revenueAgg[0]?.collected || 0,
         revenueBilled: revenueAgg[0]?.billed || 0,
       },

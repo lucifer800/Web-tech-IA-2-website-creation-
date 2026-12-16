@@ -27,12 +27,12 @@ function Login({ onAuthed }) {
     setBusy(true);
     setError('');
     try {
-      const { token, team } = await api('/api/team/login', {
+      const { token, team, qr } = await api('/api/team/login', {
         method: 'POST',
         body: { registrationId, email },
       });
       teamToken.set(token);
-      onAuthed(token, team);
+      onAuthed(token, team, qr);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -75,7 +75,7 @@ function Login({ onAuthed }) {
   );
 }
 
-function Dashboard({ team, token, onReload, onSignOut }) {
+function Dashboard({ team, qr, token, onReload, onSignOut }) {
   const [notice, setNotice] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -184,6 +184,34 @@ function Dashboard({ team, token, onReload, onSignOut }) {
         )}
       </div>
 
+      {qr?.dataUrl && (
+        <div className="team-card team-pass">
+          <div className="team-pass__text">
+            <h3>Entry pass</h3>
+            <p className="team-muted">
+              {team.checkedIn
+                ? 'Your contingent is already checked in at the venue.'
+                : 'Show this at the registration desk on arrival. It is also on page 2 of your invoice email.'}
+            </p>
+            <p className="team-pass__id">{team.registrationId}</p>
+            <a
+              className="team-btn"
+              href={qr.dataUrl}
+              download={`energy-cup-27-pass-${team.registrationId}.png`}
+            >
+              Download pass
+            </a>
+          </div>
+          <img
+            className="team-pass__qr"
+            src={qr.dataUrl}
+            alt={`Entry pass QR code for ${team.registrationId}`}
+            width="180"
+            height="180"
+          />
+        </div>
+      )}
+
       <div className="team-grid">
         <div className="team-card">
           <h3>Contact</h3>
@@ -239,6 +267,7 @@ function Dashboard({ team, token, onReload, onSignOut }) {
 export default function TeamPortal() {
   const [token, setToken] = useState(teamToken.get());
   const [team, setTeam] = useState(null);
+  const [qr, setQr] = useState(null);
   const [loading, setLoading] = useState(!!teamToken.get());
   const [error, setError] = useState('');
 
@@ -246,8 +275,9 @@ export default function TeamPortal() {
     if (!token) return;
     setLoading(true);
     try {
-      const { team: t } = await api('/api/team/me', { token });
+      const { team: t, qr: q } = await api('/api/team/me', { token });
       setTeam(t);
+      setQr(q || null);
       setError('');
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -281,7 +311,14 @@ export default function TeamPortal() {
           </header>
 
           {!token && (
-            <Login onAuthed={(t, data) => { setToken(t); setTeam(data); setLoading(false); }} />
+            <Login
+              onAuthed={(t, data, q) => {
+                setToken(t);
+                setTeam(data);
+                setQr(q || null);
+                setLoading(false);
+              }}
+            />
           )}
 
           {token && loading && !team && (
@@ -301,7 +338,7 @@ export default function TeamPortal() {
           )}
 
           {token && team && (
-            <Dashboard team={team} token={token} onReload={load} onSignOut={signOut} />
+            <Dashboard team={team} qr={qr} token={token} onReload={load} onSignOut={signOut} />
           )}
 
           <p className="team-foot team-muted">

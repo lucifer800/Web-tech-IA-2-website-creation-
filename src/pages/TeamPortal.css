@@ -180,3 +180,37 @@
   padding: 1rem 0 0;
   font-size: 0.83rem;
 }
+
+/* ---- entry pass ---- */
+.team-pass {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.team-pass__text { flex: 1 1 18rem; }
+
+.team-pass__id {
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  letter-spacing: 0.06em;
+  color: var(--accent-amber);
+  margin: 0.75rem 0 1.1rem;
+}
+
+.team-pass__qr {
+  width: 180px;
+  height: 180px;
+  border-radius: 8px;
+  background: #fff;
+  padding: 8px;
+  flex: 0 0 auto;
+}
+
+@media (max-width: 560px) {
+  .team-pass { justify-content: center; text-align: center; }
+  .team-pass__text { flex-basis: 100%; }
+}

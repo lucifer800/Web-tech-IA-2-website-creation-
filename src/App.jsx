@@ -6,6 +6,7 @@ import RegistrationPage from './pages/RegistrationPage';
 import TeamPortal from './pages/TeamPortal';
 import VerifyEmail from './pages/VerifyEmail';
 import AdminDashboard from './pages/AdminDashboard';
+import CheckIn from './pages/CheckIn';
 
 function App() {
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/team" element={<TeamPortal />} />
         <Route path="/verify/:token" element={<VerifyEmail />} />
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/checkin" element={<CheckIn />} />
       </Routes>
     </BrowserRouter>
   );

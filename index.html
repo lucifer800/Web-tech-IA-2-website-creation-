@@ -9,24 +9,24 @@
       content="Energy Cup '27 is PDEU's inter-university sports fest in Gandhinagar. Register your college contingent across 14 sports — cricket, football, kabaddi, athletics and more."
     />
     <link rel="canonical" href="https://abcdefghijklmnop-beige.vercel.app/" />
-    <meta name="theme-color" content="#06122a" />
+    <meta name="theme-color" content="#f6f4ee" />
     <script>
-      // Runs before first paint so the page never flashes dark then swaps to
-      // light. Deliberately inline and blocking: a deferred or bundled script
+      // Runs before first paint so the page never flashes light then swaps to
+      // dark. Deliberately inline and blocking: a deferred or bundled script
       // would land after the browser has already painted the default theme.
+      //
+      // Light is the default, so only an explicit saved choice of "dark" does
+      // anything here. The OS setting is not consulted: the light palette is
+      // the intended look of the site, not a response to the visitor's device.
       (function () {
         try {
-          var saved = localStorage.getItem('energy-cup-theme');
-          var light =
-            saved === 'light' ||
-            (!saved && window.matchMedia('(prefers-color-scheme: light)').matches);
-          if (light) {
-            document.documentElement.setAttribute('data-theme', 'light');
+          if (localStorage.getItem('energy-cup-theme') === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
             var meta = document.querySelector('meta[name="theme-color"]');
-            if (meta) meta.setAttribute('content', '#f6f4ee');
+            if (meta) meta.setAttribute('content', '#06122a');
           }
         } catch (e) {
-          /* Private mode blocks storage; dark is the default, so do nothing. */
+          /* Private mode blocks storage; light is the default, so do nothing. */
         }
       })();
     </script>

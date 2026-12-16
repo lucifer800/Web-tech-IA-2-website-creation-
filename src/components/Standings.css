@@ -125,3 +125,19 @@
   font-weight: 800;
   font-size: 26px;
 }
+
+@media (max-width: 480px) {
+  .standings__row {
+    grid-template-columns: 24px 1fr 28px 28px 28px 44px;
+    gap: 6px;
+    padding: 12px 14px;
+  }
+
+  .standings__row--header {
+    padding: 10px 14px;
+  }
+
+  .standings__rank {
+    font-size: 20px;
+  }
+}

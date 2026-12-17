@@ -6,6 +6,10 @@ require('dotenv').config();
 
 const { logger, requestLogger } = require('./services/logger');
 const { connect } = require('./config/database');
+const { initMonitoring, captureException } = require('./services/monitoring');
+
+// Before anything else, so a crash during startup is still reported.
+initMonitoring();
 
 const app = express();
 
@@ -72,8 +76,9 @@ app.use('/api/admin', require('./routes/admin'));
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
 
 // Last line of defence: log the stack, tell the caller nothing useful.
-app.use((err, _req, res, _next) => {
+app.use((err, req, res, _next) => {
   logger.error({ err: err.message, stack: err.stack }, 'unhandled error');
+  captureException(err, { path: req.originalUrl, method: req.method });
   if (res.headersSent) return;
   res.status(500).json({ error: 'Something went wrong on our end.' });
 });
@@ -86,10 +91,13 @@ const server = app.listen(PORT, () => {
 // A crash that takes the process down should say why first.
 process.on('unhandledRejection', reason => {
   logger.error({ reason: String(reason) }, 'unhandled promise rejection');
+  captureException(reason instanceof Error ? reason : new Error(String(reason)));
 });
 process.on('uncaughtException', err => {
   logger.error({ err: err.message, stack: err.stack }, 'uncaught exception');
-  process.exit(1);
+  captureException(err);
+  // Give the reporter a moment to flush before the process goes down.
+  setTimeout(() => process.exit(1), 1000).unref();
 });
 
 // Render sends SIGTERM on deploy; finish in-flight requests first.

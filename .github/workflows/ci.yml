@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Render and Vercel deploy on their own when main moves. This workflow does
+# not deploy; it exists so a broken build or a billing regression is visible
+# on the commit rather than discovered by a college trying to register.
+jobs:
+  backend:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - run: npm ci
+
+      # No database and no secrets: every test here is a pure function.
+      - name: Run tests
+        run: npm test
+
+      - name: Check every file parses
+        run: |
+          for f in server.js config/*.js routes/*.js services/*.js \
+                   middleware/*.js models/*.js; do
+            node --check "$f"
+          done
+
+  frontend:
+    name: Frontend build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - run: npm ci
+
+      - name: Lint
+        run: npx oxlint src/
+
+      - name: Build
+        run: npm run build
+
+      # The service worker and manifest are served as plain files from
+      # public/; a typo in either is invisible until a phone tries to install
+      # the site, so check them here instead.
+      - name: Check PWA files are valid
+        run: |
+          node --check public/sw.js
+          node -e "JSON.parse(require('fs').readFileSync('public/manifest.webmanifest','utf8'))"
+          for f in dist/manifest.webmanifest dist/sw.js dist/og-image.png \
+                   dist/icon-192.png dist/icon-512.png; do
+            test -f "$f" || { echo "missing $f"; exit 1; }
+          done

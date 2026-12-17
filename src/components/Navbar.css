@@ -162,4 +162,54 @@
     align-items: center;
     justify-content: center;
   }
+
+  /* A phone cannot fit the two-line wordmark beside the theme button,
+     Register and the menu button: at 375px the brand was left 47px for
+     the 176px it wanted, so it wrapped to five lines and the bar grew to
+     134px tall. The subtitle goes first — the crest next to it already
+     says SPORTS PDEU — and the rest is tightened. */
+  .navbar {
+    gap: 12px;
+  }
+
+  .navbar__sub {
+    display: none;
+  }
+
+  .navbar__name {
+    font-size: 20px;
+    white-space: nowrap;
+  }
+
+  .navbar__actions {
+    gap: 10px;
+  }
+
+  .navbar__cta {
+    padding: 10px 14px;
+    font-size: 12px;
+  }
+
+  .navbar__theme {
+    width: 36px;
+    height: 36px;
+  }
+
+  .navbar__burger {
+    width: 40px;
+    height: 40px;
+  }
+}
+
+@media (max-width: 560px) {
+  /* Narrower still, and even the one-line wordmark stops fitting beside
+     Register. The crest carries the identity here, and the hero repeats
+     the name in full immediately below it. */
+  .navbar__title {
+    display: none;
+  }
+
+  .navbar__logo {
+    height: 40px;
+  }
 }

@@ -1,11 +1,15 @@
 const express = require('express');
-const mongoose = require('mongoose');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
+const { logger, requestLogger } = require('./services/logger');
+const { connect } = require('./config/database');
+
 const app = express();
+
+app.use(requestLogger);
 
 app.set('trust proxy', 1);
 
@@ -47,9 +51,13 @@ const registerLimiter = rateLimit({
   message: { error: 'Too many registration attempts. Please try again in 15 minutes.' },
 });
 
-mongoose.connect(process.env.MONGODB_URI || 'mongodb://localhost:27017/energy-cup')
-  .then(() => console.log('MongoDB connected'))
-  .catch(err => console.log('MongoDB error:', err));
+// Refuses the production database unless NODE_ENV=production, and says which
+// database it opened. Both exist because a stale dev server pointed at Atlas
+// is otherwise invisible until it has already written to real data.
+connect(logger).catch(err => {
+  logger.error(err.message);
+  process.exit(1);
+});
 
 app.get('/api/health', (_req, res) => res.json({ ok: true }));
 app.get('/api/meta', require('./routes/meta'));
@@ -60,7 +68,34 @@ app.get('/api/verify/:token', require('./routes/verifyEmail'));
 app.use('/api/team', require('./routes/team'));
 app.use('/api/admin', require('./routes/admin'));
 
-const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+// Unknown /api path -> JSON, not Express's HTML error page.
+app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));
+
+// Last line of defence: log the stack, tell the caller nothing useful.
+app.use((err, _req, res, _next) => {
+  logger.error({ err: err.message, stack: err.stack }, 'unhandled error');
+  if (res.headersSent) return;
+  res.status(500).json({ error: 'Something went wrong on our end.' });
 });
+
+const PORT = process.env.PORT || 5000;
+const server = app.listen(PORT, () => {
+  logger.info({ port: PORT, env: process.env.NODE_ENV || 'development' }, 'server listening');
+});
+
+// A crash that takes the process down should say why first.
+process.on('unhandledRejection', reason => {
+  logger.error({ reason: String(reason) }, 'unhandled promise rejection');
+});
+process.on('uncaughtException', err => {
+  logger.error({ err: err.message, stack: err.stack }, 'uncaught exception');
+  process.exit(1);
+});
+
+// Render sends SIGTERM on deploy; finish in-flight requests first.
+process.on('SIGTERM', () => {
+  logger.info('SIGTERM received, shutting down');
+  server.close(() => process.exit(0));
+});
+
+module.exports = app;

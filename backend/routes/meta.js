@@ -1,5 +1,6 @@
 const Registration = require('../models/Registration');
 const { SPORTS, DEADLINE, isRegistrationOpen, ACCOMMODATION_FEE } = require('../config/event');
+const { logger } = require('../services/logger');
 
 // Public: lets the registration form show live availability and the deadline.
 async function meta(_req, res) {
@@ -32,7 +33,7 @@ async function meta(_req, res) {
       }),
     });
   } catch (error) {
-    console.error('Meta error:', error);
+    logger.error({ err: error }, 'Meta error');
     res.status(500).json({ error: 'Could not load event info' });
   }
 }

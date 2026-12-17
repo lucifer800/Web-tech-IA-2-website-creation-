@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const Razorpay = require('razorpay');
 const Registration = require('../models/Registration');
 const { sendPaymentReceipt } = require('../services/emailService');
+const { logger } = require('../services/logger');
 
 const router = express.Router();
 
@@ -68,7 +69,7 @@ router.post('/order', requireGateway, async (req, res) => {
       phone: reg.phone,
     });
   } catch (error) {
-    console.error('Order creation error:', error);
+    logger.error({ err: error }, 'Order creation error');
     res.status(500).json({ error: 'Could not start the payment' });
   }
 });
@@ -112,12 +113,12 @@ router.post('/verify', requireGateway, async (req, res) => {
     const changed = await markPaid(reg, razorpay_payment_id, payment?.amount);
 
     if (changed) {
-      sendPaymentReceipt(reg).catch(e => console.error('Receipt failed:', e.message));
+      sendPaymentReceipt(reg).catch(e => logger.error({ err: e.message }, 'Receipt failed'));
     }
 
     res.json({ success: true, registrationId: reg.registrationId, paymentStatus: reg.paymentStatus });
   } catch (error) {
-    console.error('Payment verify error:', error);
+    logger.error({ err: error }, 'Payment verify error');
     res.status(500).json({ error: 'Could not verify the payment' });
   }
 });
@@ -145,7 +146,7 @@ router.post('/webhook', express.raw({ type: '*/*' }), async (req, res) => {
       if (reg) {
         const changed = await markPaid(reg, payment.id, payment.amount);
         if (changed) {
-          sendPaymentReceipt(reg).catch(e => console.error('Receipt failed:', e.message));
+          sendPaymentReceipt(reg).catch(e => logger.error({ err: e.message }, 'Receipt failed'));
         }
       }
     } else if (event?.event === 'payment.failed' && payment?.order_id) {
@@ -158,7 +159,7 @@ router.post('/webhook', express.raw({ type: '*/*' }), async (req, res) => {
 
     res.json({ received: true });
   } catch (error) {
-    console.error('Webhook error:', error);
+    logger.error({ err: error }, 'Webhook error');
     res.status(500).json({ error: 'Webhook processing failed' });
   }
 });

@@ -6,6 +6,7 @@ const { requireAdmin } = require('../middleware/auth');
 const { signAdminToken, verifyPassCode } = require('../services/tokens');
 const { sendPaymentReceipt } = require('../services/emailService');
 const { SPORTS, SPORTS_BY_SLUG } = require('../config/event');
+const { logger, audit } = require('../services/logger');
 
 const router = express.Router();
 
@@ -42,7 +43,7 @@ router.post('/login', loginLimiter, async (req, res) => {
 
     res.json({ success: true, token: signAdminToken(username) });
   } catch (error) {
-    console.error('Admin login error:', error);
+    logger.error({ err: error }, 'Admin login error');
     res.status(500).json({ error: 'Login failed' });
   }
 });
@@ -74,7 +75,7 @@ router.get('/registrations', requireAdmin, async (req, res) => {
 
     res.json({ success: true, page, limit, total, registrations });
   } catch (error) {
-    console.error('Admin list error:', error);
+    logger.error({ err: error }, 'Admin list error');
     res.status(500).json({ error: 'Could not load registrations' });
   }
 });
@@ -126,7 +127,7 @@ router.get('/registrations.csv', requireAdmin, async (req, res) => {
     res.setHeader('Content-Disposition', `attachment; filename="energy-cup-27-registrations-${stamp}.csv"`);
     res.send('﻿' + lines.join('\r\n'));
   } catch (error) {
-    console.error('Admin CSV error:', error);
+    logger.error({ err: error }, 'Admin CSV error');
     res.status(500).json({ error: 'Could not export registrations' });
   }
 });
@@ -140,6 +141,12 @@ router.patch('/registrations/:registrationId', requireAdmin, async (req, res) =>
 
     const b = req.body || {};
     let receiptTarget = null;
+    // Captured before the writes so the audit line can show what changed.
+    const before = {
+      paymentStatus: reg.paymentStatus,
+      amountPaid: reg.amountPaid,
+      checkedIn: reg.checkedIn,
+    };
 
     if (typeof b.paymentStatus === 'string') {
       if (!ALLOWED_STATUS.includes(b.paymentStatus)) {
@@ -171,13 +178,25 @@ router.patch('/registrations/:registrationId', requireAdmin, async (req, res) =>
 
     await reg.save();
 
+    audit('registration.update', {
+      by: req.auth?.sub,
+      registrationId: reg.registrationId,
+      before,
+      after: {
+        paymentStatus: reg.paymentStatus,
+        amountPaid: reg.amountPaid,
+        checkedIn: reg.checkedIn,
+      },
+    });
+
     if (receiptTarget) {
-      sendPaymentReceipt(receiptTarget).catch(e => console.error('Receipt failed:', e.message));
+      sendPaymentReceipt(receiptTarget)
+        .catch(e => logger.error({ err: e.message, registrationId: reg.registrationId }, 'receipt failed'));
     }
 
     res.json({ success: true, registration: reg });
   } catch (error) {
-    console.error('Admin update error:', error);
+    logger.error({ err: error.message, stack: error.stack }, 'admin update failed');
     res.status(500).json({ error: 'Could not update registration' });
   }
 });
@@ -208,6 +227,12 @@ router.post('/checkin', requireAdmin, async (req, res) => {
       reg.checkedIn = true;
       reg.checkedInAt = new Date();
       await reg.save();
+      audit('checkin', {
+        by: req.auth?.sub,
+        registrationId: reg.registrationId,
+        manual,
+        paymentStatus: reg.paymentStatus,
+      });
     }
 
     res.json({
@@ -232,7 +257,7 @@ router.post('/checkin', requireAdmin, async (req, res) => {
       },
     });
   } catch (error) {
-    console.error('Check-in error:', error);
+    logger.error({ err: error.message, stack: error.stack }, 'check-in failed');
     res.status(500).json({ error: 'Check-in failed' });
   }
 });
@@ -276,7 +301,7 @@ router.get('/stats', requireAdmin, async (_req, res) => {
       })),
     });
   } catch (error) {
-    console.error('Admin stats error:', error);
+    logger.error({ err: error }, 'Admin stats error');
     res.status(500).json({ error: 'Could not load stats' });
   }
 });

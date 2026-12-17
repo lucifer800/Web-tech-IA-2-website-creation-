@@ -6,6 +6,7 @@ const { signTeamToken, createVerifyToken } = require('../services/tokens');
 const { sendVerificationEmail } = require('../services/emailService');
 const { passQrDataUrl } = require('../services/qrService');
 const { SPORTS_BY_SLUG } = require('../config/event');
+const { logger } = require('../services/logger');
 
 const router = express.Router();
 
@@ -65,7 +66,7 @@ router.post('/login', loginLimiter, async (req, res) => {
       qr: await passQrDataUrl(reg.registrationId),
     });
   } catch (error) {
-    console.error('Team login error:', error);
+    logger.error({ err: error }, 'Team login error');
     res.status(500).json({ error: 'Login failed' });
   }
 });
@@ -76,7 +77,7 @@ router.get('/me', requireTeam, async (req, res) => {
     if (!reg) return res.status(404).json({ error: 'Registration not found' });
     res.json({ success: true, team: publicView(reg), qr: await passQrDataUrl(reg.registrationId) });
   } catch (error) {
-    console.error('Team fetch error:', error);
+    logger.error({ err: error }, 'Team fetch error');
     res.status(500).json({ error: 'Could not load registration' });
   }
 });
@@ -98,7 +99,7 @@ router.post('/resend-verification', loginLimiter, requireTeam, async (req, res) 
 
     res.json({ success, message: success ? 'Verification email sent.' : 'Could not send the email right now.' });
   } catch (error) {
-    console.error('Resend verification error:', error);
+    logger.error({ err: error }, 'Resend verification error');
     res.status(500).json({ error: 'Could not resend verification' });
   }
 });

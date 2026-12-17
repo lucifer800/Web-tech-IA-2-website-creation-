@@ -1,5 +1,6 @@
 const Registration = require('../models/Registration');
 const { hashToken } = require('../services/tokens');
+const { logger } = require('../services/logger');
 
 async function verifyEmail(req, res) {
   try {
@@ -39,7 +40,7 @@ async function verifyEmail(req, res) {
       leader: registration.leader,
     });
   } catch (error) {
-    console.error('Verify error:', error);
+    logger.error({ err: error }, 'Verify error');
     res.status(500).json({ error: 'Verification failed' });
   }
 }

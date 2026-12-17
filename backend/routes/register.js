@@ -6,6 +6,7 @@ const { passQrDataUrl } = require('../services/qrService');
 const { sendConfirmationEmail } = require('../services/emailService');
 const { createVerifyToken } = require('../services/tokens');
 const { SPORTS_BY_SLUG, computeFee, isRegistrationOpen, DEADLINE } = require('../config/event');
+const { logger } = require('../services/logger');
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_RE = /^[+\d][\d\s-]{7,19}$/;
@@ -83,9 +84,9 @@ async function deliverConfirmation(registration, verifyUrl) {
     registration.emailSent = success;
 
     await registration.save();
-    console.log(`Confirmation for ${registration.registrationId}: email ${success ? 'sent' : 'failed'}`);
+    logger.info(`Confirmation for ${registration.registrationId}: email ${success ? 'sent' : 'failed'}`);
   } catch (err) {
-    console.error(`Confirmation for ${registration.registrationId} failed:`, err.message);
+    logger.error({ err: err.message }, `Confirmation for ${registration.registrationId} failed`);
   }
 }
 
@@ -207,7 +208,7 @@ async function handleRegister(req, res) {
 
     deliverConfirmation(registration, verifyUrl);
   } catch (error) {
-    console.error('Registration error:', error);
+    logger.error({ err: error }, 'Registration error');
     res.status(500).json({ error: 'Registration failed' });
   }
 }

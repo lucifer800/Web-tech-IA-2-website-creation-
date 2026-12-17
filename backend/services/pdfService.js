@@ -2,6 +2,7 @@ const jsPDF = require('jspdf').jsPDF;
 const fs = require('fs');
 const path = require('path');
 const { SPORTS_BY_SLUG } = require('../config/event');
+const { logger } = require('./logger');
 
 // Load PDEU logo as base64 at startup
 let PDEU_LOGO_DATA = null;
@@ -9,7 +10,7 @@ try {
   const logoBuffer = fs.readFileSync(path.join(__dirname, '../assets/pdeu-logo.png'));
   PDEU_LOGO_DATA = `data:image/png;base64,${logoBuffer.toString('base64')}`;
 } catch (e) {
-  console.warn('PDEU logo not found, will use text header');
+  logger.warn('PDEU logo not found, using text header');
 }
 
 // Convert number to words (Indian numbering)
@@ -450,7 +451,7 @@ function generatePDF(registration, passQr) {
 
     return doc.output('arraybuffer');
   } catch (error) {
-    console.error('PDF generation error:', error);
+    logger.error({ err: error }, 'PDF generation failed');
     throw error;
   }
 }

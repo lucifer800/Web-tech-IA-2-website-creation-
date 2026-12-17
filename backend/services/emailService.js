@@ -1,5 +1,6 @@
 const nodemailer = require('nodemailer');
 const { SPORTS_BY_SLUG } = require('../config/event');
+const { logger } = require('./logger');
 require('dotenv').config();
 
 const transporter = nodemailer.createTransport({
@@ -74,7 +75,7 @@ async function sendConfirmationEmail(registration, pdfBuffer, verifyUrl) {
     });
     return { success: true };
   } catch (error) {
-    console.error('Email error:', error);
+    logger.error({ err: error }, 'Email error');
     return { success: false, error: error.message };
   }
 }
@@ -95,7 +96,7 @@ async function sendVerificationEmail(registration, verifyUrl) {
     });
     return { success: true };
   } catch (error) {
-    console.error('Verification email error:', error);
+    logger.error({ err: error }, 'Verification email error');
     return { success: false, error: error.message };
   }
 }
@@ -117,7 +118,7 @@ async function sendPaymentReceipt(registration) {
     });
     return { success: true };
   } catch (error) {
-    console.error('Receipt email error:', error);
+    logger.error({ err: error }, 'Receipt email error');
     return { success: false, error: error.message };
   }
 }

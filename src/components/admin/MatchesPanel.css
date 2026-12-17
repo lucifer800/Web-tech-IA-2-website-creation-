@@ -1,0 +1,176 @@
+.mp {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border-dark);
+}
+
+.mp__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.mp__bar h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.mp__bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.mp__hint {
+  margin: 0 0 18px;
+  font-size: 13px;
+  color: var(--text-muted);
+  max-width: 62ch;
+}
+
+/* New match form --------------------------------------------------- */
+
+.mp__new {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-dark);
+  border-radius: 4px;
+}
+
+.mp__new label,
+.mp__medal-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.mp__new span,
+.mp__medal-row span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mp__new input,
+.mp__new select,
+.mp__medal-row input,
+.mp__medal-row select,
+.mp__table input,
+.mp__table select {
+  padding: 7px 9px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--text-primary);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-mid);
+  border-radius: 3px;
+}
+
+.mp__new input:focus-visible,
+.mp__new select:focus-visible,
+.mp__medal-row input:focus-visible,
+.mp__medal-row select:focus-visible,
+.mp__table input:focus-visible,
+.mp__table select:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 1px;
+}
+
+/* Match table ------------------------------------------------------ */
+
+.mp__table td {
+  vertical-align: middle;
+}
+
+.mp__sport {
+  display: block;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.mp__meta {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.mp__team {
+  color: var(--text-secondary);
+  font-size: 14px;
+  max-width: 160px;
+}
+
+/* Wide enough for a cricket total, narrow enough to keep the two score
+   boxes beside each other on a laptop. */
+.mp__score {
+  width: 64px;
+  text-align: center;
+  font-family: var(--font-mono);
+}
+
+.mp__note {
+  width: 150px;
+}
+
+.mp__center {
+  text-align: center;
+}
+
+.mp__actions {
+  display: flex;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.mp__empty {
+  padding: 22px 12px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+/* Medals ----------------------------------------------------------- */
+
+.mp__medals {
+  margin-top: 30px;
+  padding-top: 22px;
+  border-top: 1px solid var(--border-dark);
+}
+
+.mp__medals h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-heading);
+  font-size: 20px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.mp__medal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+@media (max-width: 760px) {
+  .mp__team {
+    max-width: 110px;
+  }
+  .mp__note {
+    width: 110px;
+  }
+}

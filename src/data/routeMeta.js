@@ -24,6 +24,11 @@ export const routeMeta = {
     description:
       'The official home of PDEU sports: university teams, fixtures, results and tournaments from Pandit Deendayal Energy University, Gandhinagar, host of the Energy Cup.',
   },
+  '/live': {
+    title: "Live Scores and Medal Tally | Energy Cup '27",
+    description:
+      "Live scores, match results, tournament brackets, upcoming fixtures and the university medal tally from Energy Cup '27 at PDEU, Gandhinagar, 8-14 February 2027.",
+  },
 };
 
 /** Routes worth pre-rendering: public content, not token-gated screens. */

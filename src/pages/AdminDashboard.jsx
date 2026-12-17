@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, adminToken, download, rupees, ApiError } from '../lib/api';
+import MatchesPanel from '../components/admin/MatchesPanel';
 import './AdminDashboard.css';
 
 const STATUSES = ['unpaid', 'pending', 'paid', 'refunded', 'failed'];
@@ -330,6 +331,8 @@ export default function AdminDashboard() {
           <button disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next</button>
         </div>
       )}
+
+      <MatchesPanel token={token} />
     </div>
   );
 }

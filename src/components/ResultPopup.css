@@ -1,0 +1,180 @@
+/* Bottom-left, so it never covers the navbar, the register CTA in the top
+   right, or a mobile browser's own bottom bar. */
+.result-pop {
+  position: fixed;
+  left: var(--page-gutter);
+  bottom: 24px;
+  z-index: 120;
+  display: flex;
+  align-items: stretch;
+  width: min(360px, calc(100vw - 2 * var(--page-gutter)));
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-mid);
+  border-radius: 4px;
+  box-shadow: var(--shadow-soft);
+  overflow: hidden;
+  animation: result-pop-in 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Slides but does not fade.
+ *
+ * Fading in from opacity 0 would mean a popup that never becomes visible
+ * wherever the animation does not run — a background or throttled tab, for
+ * one, where the 10-second timer still expires and the result is missed
+ * entirely. Animating only the transform leaves it legible even if the
+ * animation is paused at its first frame. */
+@keyframes result-pop-in {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* The slide and the pulse are decorative. Someone who asks for less motion
+   still needs the result itself, so only the movement goes. */
+@media (prefers-reduced-motion: reduce) {
+  .result-pop,
+  .result-pop__dot {
+    animation: none;
+  }
+}
+
+.result-pop__bar {
+  width: 4px;
+  flex-shrink: 0;
+  background: var(--accent-orange);
+}
+
+.result-pop__body {
+  padding: 14px 16px 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.result-pop__kicker {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.result-pop__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-orange);
+  animation: result-pop-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes result-pop-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.result-pop__headline {
+  margin: 0 0 8px;
+  font-family: var(--font-heading);
+  font-size: 22px;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.result-pop__score {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.result-pop__score span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.result-pop__score span:last-of-type {
+  text-align: right;
+}
+
+/* The winner is marked with weight as well as colour, so it still reads for
+   anyone who cannot tell the two colours apart. */
+.result-pop__score .is-winner {
+  color: var(--text-primary);
+  font-weight: 700;
+}
+
+.result-pop__score strong {
+  font-family: var(--font-mono);
+  font-size: 17px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.result-pop__note {
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.result-pop__link {
+  display: inline-block;
+  margin-top: 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-orange);
+  text-decoration: none;
+}
+
+.result-pop__link:hover {
+  text-decoration: underline;
+}
+
+.result-pop__close {
+  align-self: flex-start;
+  margin: 6px 6px 0 0;
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 17px;
+  line-height: 1;
+  color: var(--text-muted);
+  background: none;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.result-pop__close:hover {
+  color: var(--text-primary);
+  background: var(--bg-tertiary);
+}
+
+.result-pop__close:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .result-pop {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    width: auto;
+  }
+}

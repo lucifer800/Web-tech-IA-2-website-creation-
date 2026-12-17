@@ -1,6 +1,8 @@
 import { Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
+import ResultPopup from './components/ResultPopup';
 import Home from './pages/Home';
+import LiveResults from './pages/LiveResults';
 import PDEUSports from './pages/PDEUSports';
 import RegistrationPage from './pages/RegistrationPage';
 import TeamPortal from './pages/TeamPortal';
@@ -21,8 +23,12 @@ function AppRoutes() {
   return (
     <>
       <ScrollToTop />
+      {/* Site-wide: a result announced while someone is reading any page is
+          the point of the feature, so this sits outside the route table. */}
+      <ResultPopup />
       <Routes>
         <Route path="/" element={<Home />} />
+        <Route path="/live" element={<LiveResults />} />
         <Route path="/pdeu-sports" element={<PDEUSports />} />
         <Route path="/register" element={<RegistrationPage />} />
         <Route path="/team" element={<TeamPortal />} />

@@ -15,6 +15,11 @@
     <priority>0.9</priority>
   </url>
   <url>
+    <loc>https://abcdefghijklmnop-beige.vercel.app/live</loc>
+    <changefreq>hourly</changefreq>
+    <priority>0.9</priority>
+  </url>
+  <url>
     <loc>https://abcdefghijklmnop-beige.vercel.app/pdeu-sports</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

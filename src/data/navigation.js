@@ -1,4 +1,5 @@
 export const navLinks = [
+  { label: 'Live', to: '/live' },
   { label: 'Sports', href: '#sports' },
   { label: 'Schedule', href: '#schedule' },
   { label: 'Standings', href: '#results' },
@@ -12,6 +13,7 @@ export const footerColumns = [
   {
     heading: 'FEST',
     items: [
+      { label: 'Live scores', to: '/live' },
       { label: 'Sports', href: '#sports' },
       { label: 'Schedule', href: '#schedule' },
       { label: 'Standings', href: '#results' },

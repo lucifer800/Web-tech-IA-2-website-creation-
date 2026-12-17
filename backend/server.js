@@ -69,6 +69,18 @@ app.get('/api/meta', require('./routes/meta'));
 app.post('/api/register', registerLimiter, require('./routes/register'));
 app.get('/api/verify/:token', require('./routes/verifyEmail'));
 
+// Public results. Every visitor polls this while the fest is on, so the limit
+// is generous — it is here to stop a script hammering the free tier, not to
+// ration ordinary readers refreshing a scoreboard.
+const resultsLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 120,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Please slow down.' },
+});
+app.use('/api/results', resultsLimiter, require('./routes/results'));
+
 app.use('/api/team', require('./routes/team'));
 app.use('/api/admin', require('./routes/admin'));
 

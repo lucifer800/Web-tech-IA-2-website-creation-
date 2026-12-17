@@ -2,6 +2,9 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const rateLimit = require('express-rate-limit');
 const Registration = require('../models/Registration');
+const Match = require('../models/Match');
+const Medal = require('../models/Medal');
+const { STATUSES, CATEGORIES, toCard, cleanText, applyMatchInput } = require('../services/results');
 const { requireAdmin } = require('../middleware/auth');
 const { signAdminToken, verifyPassCode } = require('../services/tokens');
 const { sendPaymentReceipt } = require('../services/emailService');
@@ -303,6 +306,150 @@ router.get('/stats', requireAdmin, async (_req, res) => {
   } catch (error) {
     logger.error({ err: error }, 'Admin stats error');
     res.status(500).json({ error: 'Could not load stats' });
+  }
+});
+
+/* ------------------------------------------------------------------ *
+ * Matches and medals — what the control desk edits during the fest.
+ *
+ * These write the data behind the public results feed, so a mistake here
+ * is visible to every visitor within one poll. Each field is validated
+ * rather than merged in wholesale: the client is trusted for nothing but
+ * the values the committee is supposed to set, which keeps derived fields
+ * (sportName, finishedAt) under the model's control.
+ * ------------------------------------------------------------------ */
+
+const SPORT_SLUG_LIST = SPORTS.map(s => s.slug);
+
+const applyMatchFields = (match, body) =>
+  applyMatchInput(match, body, { sportSlugs: SPORT_SLUG_LIST });
+
+router.get('/matches', requireAdmin, async (req, res) => {
+  try {
+    const filter = {};
+    if (typeof req.query.sport === 'string' && SPORT_SLUG_LIST.includes(req.query.sport)) {
+      filter.sport = req.query.sport;
+    }
+    if (typeof req.query.status === 'string' && STATUSES.includes(req.query.status)) {
+      filter.status = req.query.status;
+    }
+
+    const matches = await Match.find(filter).sort({ startsAt: -1 }).limit(300).lean();
+    res.json({ matches: matches.map(toCard), sports: SPORTS.map(s => ({ slug: s.slug, name: s.name })) });
+  } catch (error) {
+    logger.error({ err: error }, 'Admin matches list error');
+    res.status(500).json({ error: 'Could not load matches' });
+  }
+});
+
+router.post('/matches', requireAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!SPORT_SLUG_LIST.includes(b.sport)) return res.status(400).json({ error: 'Unknown sport' });
+    if (!b.teamA?.name || !b.teamB?.name) {
+      return res.status(400).json({ error: 'Both teams need a name' });
+    }
+    if (!b.startsAt) return res.status(400).json({ error: 'A start time is required' });
+
+    const match = new Match({
+      sport: b.sport,
+      teamA: { name: String(b.teamA.name).trim().slice(0, 80) },
+      teamB: { name: String(b.teamB.name).trim().slice(0, 80) },
+      startsAt: new Date(b.startsAt),
+    });
+
+    const problem = applyMatchFields(match, b);
+    if (problem) return res.status(400).json({ error: problem });
+
+    await match.save();
+    audit('match.create', { id: String(match._id), sport: match.sport, by: req.auth?.sub });
+    res.status(201).json({ match: toCard(match) });
+  } catch (error) {
+    logger.error({ err: error }, 'Admin match create error');
+    res.status(500).json({ error: 'Could not create the match' });
+  }
+});
+
+router.patch('/matches/:id', requireAdmin, async (req, res) => {
+  try {
+    const match = await Match.findById(req.params.id);
+    if (!match) return res.status(404).json({ error: 'Match not found' });
+
+    const before = { status: match.status, a: match.teamA.score, b: match.teamB.score };
+
+    const problem = applyMatchFields(match, req.body);
+    if (problem) return res.status(400).json({ error: problem });
+
+    await match.save();
+    audit('match.update', {
+      id: String(match._id),
+      before,
+      after: { status: match.status, a: match.teamA.score, b: match.teamB.score },
+      by: req.auth?.sub,
+    });
+    res.json({ match: toCard(match) });
+  } catch (error) {
+    if (error.name === 'CastError') return res.status(404).json({ error: 'Match not found' });
+    logger.error({ err: error }, 'Admin match update error');
+    res.status(500).json({ error: 'Could not update the match' });
+  }
+});
+
+router.delete('/matches/:id', requireAdmin, async (req, res) => {
+  try {
+    const match = await Match.findByIdAndDelete(req.params.id);
+    if (!match) return res.status(404).json({ error: 'Match not found' });
+    audit('match.delete', { id: req.params.id, sport: match.sport, by: req.auth?.sub });
+    res.json({ ok: true });
+  } catch (error) {
+    if (error.name === 'CastError') return res.status(404).json({ error: 'Match not found' });
+    logger.error({ err: error }, 'Admin match delete error');
+    res.status(500).json({ error: 'Could not delete the match' });
+  }
+});
+
+router.get('/medals', requireAdmin, async (_req, res) => {
+  try {
+    const medals = await Medal.find({}).lean();
+    res.json({ medals });
+  } catch (error) {
+    logger.error({ err: error }, 'Admin medals list error');
+    res.status(500).json({ error: 'Could not load medals' });
+  }
+});
+
+/**
+ * Upsert the medallists for one event.
+ *
+ * An upsert keyed on (sport, category) rather than a create: the unique index
+ * on the model would reject a second record anyway, and editing a podium
+ * after a protest is normal, not an error.
+ */
+router.put('/medals', requireAdmin, async (req, res) => {
+  try {
+    const b = req.body || {};
+    if (!SPORT_SLUG_LIST.includes(b.sport)) return res.status(400).json({ error: 'Unknown sport' });
+
+    const category = CATEGORIES.includes(b.category) ? b.category : 'men';
+    const podium = {
+      gold: cleanText(b.gold, { max: 80 }) || '',
+      silver: cleanText(b.silver, { max: 80 }) || '',
+      bronze: cleanText(b.bronze, { max: 80 }) || '',
+    };
+
+    const medal = await Medal.findOne({ sport: b.sport, category });
+    if (medal) {
+      Object.assign(medal, podium);
+      await medal.save();
+    } else {
+      await Medal.create({ sport: b.sport, category, ...podium });
+    }
+
+    audit('medal.set', { sport: b.sport, category, ...podium, by: req.auth?.sub });
+    res.json({ ok: true, sport: b.sport, category, ...podium });
+  } catch (error) {
+    logger.error({ err: error }, 'Admin medal set error');
+    res.status(500).json({ error: 'Could not save the medals' });
   }
 });
 

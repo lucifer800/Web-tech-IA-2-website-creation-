@@ -1,0 +1,323 @@
+// Everything in this file is pure: plain objects in, plain objects out, no
+// database and no clock of its own (callers pass `now`). That is deliberate.
+// The interesting logic here is the medal tally, the bracket grouping and the
+// highlight window, and all of it can be unit tested without a MongoDB to
+// hand. The route files stay thin wrappers that fetch documents and call in.
+
+/** Knockout progression, weakest round first. Order drives bracket layout. */
+const ROUNDS = ['league', 'r32', 'r16', 'qf', 'sf', 'bronze', 'final'];
+
+const ROUND_LABELS = {
+  league: 'League',
+  r32: 'Round of 32',
+  r16: 'Round of 16',
+  qf: 'Quarter-final',
+  sf: 'Semi-final',
+  bronze: 'Bronze medal match',
+  final: 'Final',
+};
+
+const STATUSES = ['scheduled', 'live', 'finished', 'cancelled'];
+const CATEGORIES = ['men', 'women', 'mixed'];
+
+/**
+ * Points a medal is worth on the university leaderboard.
+ *
+ * One scheme for every sport. A per-sport weighting (cricket worth more than
+ * chess, say) is a committee decision, not a technical one, so it is not
+ * invented here; change these numbers if the committee rules otherwise.
+ */
+const MEDAL_POINTS = { gold: 5, silver: 3, bronze: 1 };
+
+/** Matches finished within this window count as "today's highlights". */
+const HIGHLIGHT_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+const asArray = v => (Array.isArray(v) ? v : []);
+const time = v => (v ? new Date(v).getTime() || 0 : 0);
+
+/**
+ * Public shape of a match. Mongoose documents carry __v, internal ids and
+ * whatever else the schema grows later; the public feed should not leak
+ * fields by accident, so the projection is explicit.
+ */
+function toCard(match) {
+  if (!match) return null;
+  const m = typeof match.toObject === 'function' ? match.toObject() : match;
+  return {
+    id: String(m._id || m.id || ''),
+    sport: m.sport,
+    sportName: m.sportName || m.sport,
+    category: m.category,
+    round: m.round,
+    roundLabel: ROUND_LABELS[m.round] || m.round,
+    status: m.status,
+    teamA: { name: m.teamA?.name || '', score: m.teamA?.score ?? null },
+    teamB: { name: m.teamB?.name || '', score: m.teamB?.score ?? null },
+    venue: m.venue || '',
+    note: m.note || '',
+    startsAt: m.startsAt ? new Date(m.startsAt).toISOString() : null,
+    finishedAt: m.finishedAt ? new Date(m.finishedAt).toISOString() : null,
+  };
+}
+
+/**
+ * Winner of a finished match, or null for a draw, an unfinished match or one
+ * where a score is missing. Used for bracket progression and highlight text.
+ */
+function winnerOf(match) {
+  if (!match || match.status !== 'finished') return null;
+  const a = match.teamA?.score;
+  const b = match.teamB?.score;
+  if (a == null || b == null || a === b) return null;
+  return a > b ? match.teamA?.name || null : match.teamB?.name || null;
+}
+
+/**
+ * University leaderboard, built from recorded medals rather than inferred
+ * from match results.
+ *
+ * Inferring would mean guessing each sport's bronze rule — some award it to
+ * the beaten semi-finalists, some play a third-place match, and athletics
+ * hands out medals per event with no bracket at all. The committee records
+ * the three medallists per event; this only counts them.
+ */
+function standingsFrom(medals) {
+  const table = new Map();
+
+  const add = (name, medal) => {
+    const key = String(name || '').trim();
+    if (!key) return;
+    const row = table.get(key) || { name: key, gold: 0, silver: 0, bronze: 0, points: 0 };
+    row[medal] += 1;
+    row.points += MEDAL_POINTS[medal];
+    table.set(key, row);
+  };
+
+  for (const m of asArray(medals)) {
+    add(m.gold, 'gold');
+    add(m.silver, 'silver');
+    add(m.bronze, 'bronze');
+  }
+
+  const rows = [...table.values()].sort(
+    (x, y) =>
+      y.points - x.points ||
+      y.gold - x.gold ||
+      y.silver - x.silver ||
+      y.bronze - x.bronze ||
+      x.name.localeCompare(y.name)
+  );
+
+  // Universities level on every tiebreak genuinely share a rank, so the next
+  // one down skips numbers the way a real medal table does: 1, 2, 2, 4.
+  let lastKey = null;
+  let lastRank = 0;
+  return rows.map((row, i) => {
+    const key = `${row.points}|${row.gold}|${row.silver}|${row.bronze}`;
+    if (key !== lastKey) {
+      lastRank = i + 1;
+      lastKey = key;
+    }
+    return { ...row, rank: lastRank };
+  });
+}
+
+/**
+ * Knockout tree for one sport and category, as ordered rounds.
+ *
+ * League fixtures are returned under their own round rather than dropped:
+ * several sports here run a group stage before the knockouts, and a bracket
+ * that silently omitted them would look like missing data.
+ */
+function bracketFrom(matches) {
+  const byRound = new Map();
+
+  for (const match of asArray(matches)) {
+    const round = ROUNDS.includes(match.round) ? match.round : 'league';
+    if (!byRound.has(round)) byRound.set(round, []);
+    byRound.get(round).push(match);
+  }
+
+  return ROUNDS.filter(r => byRound.has(r)).map(round => ({
+    round,
+    label: ROUND_LABELS[round],
+    matches: byRound
+      .get(round)
+      .slice()
+      .sort((a, b) => time(a.startsAt) - time(b.startsAt))
+      .map(m => ({ ...toCard(m), winner: winnerOf(m) })),
+  }));
+}
+
+/**
+ * One line per notable result from the last day, newest first.
+ *
+ * A match the committee flagged is always included; otherwise a result has to
+ * be recent to qualify. Without the window, "daily highlights" would slowly
+ * become "every result since the fest began".
+ */
+function highlightsFrom(matches, now = Date.now()) {
+  const cutoff = now - HIGHLIGHT_WINDOW_MS;
+
+  return asArray(matches)
+    .filter(m => m.status === 'finished')
+    .filter(m => m.highlight || time(m.finishedAt) >= cutoff)
+    .sort((a, b) => time(b.finishedAt) - time(a.finishedAt))
+    .map(m => {
+      const card = toCard(m);
+      const winner = winnerOf(m);
+      return {
+        ...card,
+        winner,
+        headline: winner
+          ? `${winner} win ${card.sportName} ${card.roundLabel.toLowerCase()}`
+          : `${card.teamA.name} and ${card.teamB.name} draw`,
+        flagged: Boolean(m.highlight),
+      };
+    });
+}
+
+/**
+ * The single payload the public site polls.
+ *
+ * It is one request rather than six because the frontend refreshes it on a
+ * timer: six endpoints on the same timer would multiply the load on a free
+ * backend tier for no benefit. Brackets are deliberately NOT here — they are
+ * per-sport and large, and they change far less often than a score.
+ */
+function feedFrom({ matches, medals, now = Date.now(), upcomingLimit = 8, recentLimit = 6 }) {
+  const all = asArray(matches);
+
+  const live = all
+    .filter(m => m.status === 'live')
+    .sort((a, b) => time(a.startsAt) - time(b.startsAt))
+    .map(toCard);
+
+  const upcoming = all
+    .filter(m => m.status === 'scheduled' && time(m.startsAt) >= now)
+    .sort((a, b) => time(a.startsAt) - time(b.startsAt))
+    .slice(0, upcomingLimit)
+    .map(toCard);
+
+  const finished = all
+    .filter(m => m.status === 'finished')
+    .sort((a, b) => time(b.finishedAt) - time(a.finishedAt));
+
+  const recent = finished.slice(0, recentLimit).map(m => ({ ...toCard(m), winner: winnerOf(m) }));
+
+  return {
+    updatedAt: new Date(now).toISOString(),
+    live,
+    upcoming,
+    recent,
+    // Drives the result popup. The client compares this id against the last
+    // one it showed, so it must be the single newest finished match.
+    latestResult: recent[0] || null,
+    standings: standingsFrom(medals),
+    highlights: highlightsFrom(all, now),
+  };
+}
+
+/**
+ * Trim and cap a free-text field.
+ * Returns null when a required field is missing or blank, undefined when an
+ * optional field was simply not sent, and the cleaned string otherwise.
+ */
+function cleanText(value, { max = 120, required = false } = {}) {
+  if (typeof value !== 'string') return required ? null : undefined;
+  const trimmed = value.trim().slice(0, max);
+  if (required && !trimmed) return null;
+  return trimmed;
+}
+
+/**
+ * Read a score off admin input.
+ *
+ * Three outcomes, kept distinct on purpose. `skip` means the field was not
+ * sent and the stored value stands. `value: null` means the committee cleared
+ * it back to "no score recorded", which is different from zero. `error` means
+ * they typed something that is not a score — reported rather than ignored,
+ * because an admin who types a score and sees no complaint will assume the
+ * scoreboard updated.
+ */
+function readScore(value) {
+  if (typeof value === 'undefined') return { skip: true };
+  if (value === null || value === '') return { value: null };
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 100000) return { error: 'Invalid score' };
+  return { value: Math.round(n) };
+}
+
+/**
+ * Copy the editable fields of admin input onto a match, validating as it
+ * goes. Returns an error string, or null when everything applied.
+ *
+ * Deliberately field-by-field rather than Object.assign: the client must not
+ * be able to set sportName or finishedAt, which the model derives, nor add
+ * fields the schema does not know about.
+ */
+function applyMatchInput(match, body, { sportSlugs }) {
+  const b = body || {};
+
+  if (typeof b.sport === 'string') {
+    if (!sportSlugs.includes(b.sport)) return 'Unknown sport';
+    match.sport = b.sport;
+  }
+  if (typeof b.category === 'string') {
+    if (!CATEGORIES.includes(b.category)) return 'Unknown category';
+    match.category = b.category;
+  }
+  if (typeof b.round === 'string') {
+    if (!ROUNDS.includes(b.round)) return 'Unknown round';
+    match.round = b.round;
+  }
+  if (typeof b.status === 'string') {
+    if (!STATUSES.includes(b.status)) return 'Unknown status';
+    match.status = b.status;
+  }
+
+  for (const side of ['teamA', 'teamB']) {
+    const incoming = b[side];
+    if (!incoming) continue;
+
+    if ('name' in incoming) {
+      const name = cleanText(incoming.name, { max: 80, required: true });
+      if (name === null) return `${side === 'teamA' ? 'The first' : 'The second'} team needs a name`;
+      match[side].name = name;
+    }
+
+    const points = readScore(incoming.score);
+    if (points.error) return points.error;
+    if (!points.skip) match[side].score = points.value;
+  }
+
+  if (typeof b.venue === 'string') match.venue = cleanText(b.venue, { max: 120});
+  if (typeof b.note === 'string') match.note = cleanText(b.note, { max: 160 });
+  if (typeof b.highlight === 'boolean') match.highlight = b.highlight;
+
+  if (typeof b.startsAt === 'string') {
+    const when = new Date(b.startsAt);
+    if (Number.isNaN(when.getTime())) return 'Invalid start time';
+    match.startsAt = when;
+  }
+
+  return null;
+}
+
+module.exports = {
+  cleanText,
+  readScore,
+  applyMatchInput,
+  ROUNDS,
+  ROUND_LABELS,
+  STATUSES,
+  CATEGORIES,
+  MEDAL_POINTS,
+  HIGHLIGHT_WINDOW_MS,
+  toCard,
+  winnerOf,
+  standingsFrom,
+  bracketFrom,
+  highlightsFrom,
+  feedFrom,
+};

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
 import { footerColumns } from '../data/navigation';
-import pdeuSportsLogo from '../assets/pdeu-sports-logo.png';
+import pdeuSportsLogo from '../assets/pdeu-sports-logo.webp';
 import './Footer.css';
 
 function Footer() {

@@ -2,6 +2,7 @@ import { useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import useCountdown from '../hooks/useCountdown';
 import useAnimatedCount from '../hooks/useAnimatedCount';
+import pdeuSportsLogo from '../assets/pdeu-sports-logo.webp';
 import './Hero.css';
 
 const STATS = [
@@ -39,6 +40,14 @@ function Hero() {
 
       <div className="hero__content">
         <div className="hero__left">
+          <img
+            className="hero__crest"
+            src={pdeuSportsLogo}
+            alt="Sports PDEU — Pandit Deendayal Energy University sports committee crest"
+            width="420"
+            height="541"
+            fetchPriority="high"
+          />
           <div className="hero__tags">
             <span className="hero__badge">PDEU's flagship sports fest</span>
             <span>8–14 Feb 2027 · PDEU, Gandhinagar</span>

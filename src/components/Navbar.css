@@ -18,18 +18,14 @@
   gap: 12px;
 }
 
+/* The crest is portrait (420x541), so height drives the size and the width
+   follows. At this size the wordmark inside it is not readable — the brand
+   text beside it does that job; the crest is here to be recognised. */
 .navbar__logo {
-  width: 42px;
-  height: 42px;
-  border: 2px solid var(--accent-orange);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: var(--font-heading);
-  font-weight: 900;
-  font-size: 22px;
-  color: var(--accent-orange);
-  transform: skewX(-8deg);
+  height: 46px;
+  width: auto;
+  display: block;
+  flex-shrink: 0;
 }
 
 .navbar__title {

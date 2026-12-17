@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { navLinks } from '../data/navigation';
 import { useTheme } from '../hooks/useTheme';
+import pdeuSportsLogo from '../assets/pdeu-sports-logo.webp';
 import './Navbar.css';
 
 function Navbar() {
@@ -15,7 +16,13 @@ function Navbar() {
     <>
       <nav className="navbar">
         <Link to="/" className="navbar__brand">
-          <div className="navbar__logo">E</div>
+          <img
+            className="navbar__logo"
+            src={pdeuSportsLogo}
+            alt=""
+            width="420"
+            height="541"
+          />
           <div className="navbar__title">
             <span className="navbar__name">
               Energy Cup <span className="navbar__accent">'27</span>

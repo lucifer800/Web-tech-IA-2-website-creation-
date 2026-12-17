@@ -58,6 +58,17 @@
   animation: rise 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
 }
 
+/* Big enough that the leopard, the torch and the wordmark actually read —
+   the navbar copy is only a recognisable mark at 46px. The drop shadow
+   lifts it off the hero image behind it. */
+.hero__crest {
+  height: 132px;
+  width: auto;
+  display: block;
+  margin-bottom: 20px;
+  filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+}
+
 .hero__tags {
   display: flex;
   gap: 14px;
@@ -243,6 +254,14 @@
 }
 
 @media (max-width: 768px) {
+  /* Vertical space is scarce on a phone, and the crest competes with the
+     title for it; smaller, so the headline and the countdown still land
+     above the fold. */
+  .hero__crest {
+    height: 96px;
+    margin-bottom: 16px;
+  }
+
   .hero__clock-card {
     justify-self: stretch;
     max-width: none;

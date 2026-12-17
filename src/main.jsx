@@ -1,13 +1,28 @@
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import './styles/global.css';
 import App from './App';
 
-createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <App />
-  </StrictMode>
-);
+const container = document.getElementById('root');
+
+// Pre-rendered routes arrive with markup already in #root, and reusing it is
+// the whole point: createRoot would throw that server HTML away and repaint
+// from scratch, undoing the first-paint win. Routes that were not
+// pre-rendered still arrive empty and mount normally.
+if (container.hasChildNodes()) {
+  hydrateRoot(
+    container,
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+} else {
+  createRoot(container).render(
+    <StrictMode>
+      <App />
+    </StrictMode>
+  );
+}
 
 // Offline support. Only in a production build: a service worker in front of
 // the dev server serves stale modules and makes hot reload look broken.

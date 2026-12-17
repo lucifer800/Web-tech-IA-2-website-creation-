@@ -1,18 +1,16 @@
 import { useEffect } from 'react';
-
-const SITE_URL = 'https://abcdefghijklmnop-beige.vercel.app';
+import { routeMeta, SITE_URL } from '../data/routeMeta';
 
 /**
- * Per-route title, description and canonical URL.
+ * Per-route title, description and canonical URL, keyed by path.
  *
- * Every route is served the same index.html, so without this each page claims
- * the home page's title and description. That is the single biggest on-page
- * SEO gap in a Vite SPA.
+ * Pre-rendered routes already ship these tags in their static HTML, so this
+ * is what keeps them correct afterwards: client-side navigation never
+ * reloads the document, so without it moving from / to /register would leave
+ * the home page's title and canonical in place.
  *
- * Caveat worth knowing: this runs client-side, so it reaches crawlers that
- * execute JavaScript (Google does) but not those that do not. The static tags
- * in index.html remain the fallback for everyone else. Pre-rendering each
- * route at build time is the fix that covers both, and is a larger change.
+ * Values come from routeMeta, the same source the prerender script reads, so
+ * the static tags and the client-side ones cannot disagree.
  */
 function setMeta(attr, key, value) {
   if (!value) return;
@@ -25,8 +23,12 @@ function setMeta(attr, key, value) {
   el.setAttribute('content', value);
 }
 
-export function useDocumentMeta({ title, description, path = '/' }) {
+export function useDocumentMeta(path = '/') {
   useEffect(() => {
+    const meta = routeMeta[path];
+    if (!meta) return;
+
+    const { title, description } = meta;
     const url = `${SITE_URL}${path}`;
 
     document.title = title;
@@ -45,5 +47,5 @@ export function useDocumentMeta({ title, description, path = '/' }) {
       document.head.appendChild(canonical);
     }
     canonical.setAttribute('href', url);
-  }, [title, description, path]);
+  }, [path]);
 }

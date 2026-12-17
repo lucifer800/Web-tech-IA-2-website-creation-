@@ -7,12 +7,7 @@ import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import './PDEUSports.css';
 
 function PDEUSports() {
-  useDocumentMeta({
-    title: 'PDEU Sports | Teams, Fixtures and Tournaments in Gandhinagar',
-    description:
-      'The official home of PDEU sports: university teams, fixtures, results and tournaments from Pandit Deendayal Energy University, Gandhinagar, host of the Energy Cup.',
-    path: '/pdeu-sports',
-  });
+  useDocumentMeta('/pdeu-sports');
 
   const [menuOpen, setMenuOpen] = useState(false);
   const [mode, setMode] = useState('upcoming');

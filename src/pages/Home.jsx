@@ -12,12 +12,7 @@ import Footer from '../components/Footer';
 import { useDocumentMeta } from '../hooks/useDocumentMeta';
 
 function Home() {
-  useDocumentMeta({
-    title: "Energy Cup '27 | PDEU Inter-University Sports Fest",
-    description:
-      "Energy Cup '27 runs 8-14 February 2027 at PDEU, Gandhinagar. Fourteen sports, fixtures, standings and registration for university contingents across India.",
-    path: '/',
-  });
+  useDocumentMeta('/');
 
   return (
     <>

@@ -4,6 +4,7 @@ import sportImages from '../data/sportImages';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { api, HCAPTCHA_SITE_KEY } from '../lib/api';
+import { useDocumentMeta } from '../hooks/useDocumentMeta';
 import HCaptcha from '@hcaptcha/react-hcaptcha';
 import './RegistrationPage.css';
 
@@ -130,6 +131,13 @@ function FeeSummary({ selectedSlugs, accom = 0, showAccom = false }) {
 /* ---------- main component ---------- */
 
 export default function RegistrationPage() {
+  useDocumentMeta({
+    title: "Register Your University | Energy Cup '27 at PDEU",
+    description:
+      "Register your college contingent for Energy Cup '27 at PDEU, Gandhinagar, 8-14 February 2027. Pick your sports, add your squad and confirm your entry online.",
+    path: '/register',
+  });
+
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
   const [submitted, setSubmitted] = useState(false);

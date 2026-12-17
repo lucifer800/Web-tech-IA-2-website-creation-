@@ -59,6 +59,50 @@
       content="14 sports. One campus. Register your university contingent for PDEU's flagship sports fest in Gandhinagar."
     />
     <meta name="twitter:image" content="https://abcdefghijklmnop-beige.vercel.app/og-image.png" />
+
+    <!--
+      Event structured data. Static rather than injected by React: this is a
+      single-page app, so a crawler that does not execute JS sees only this
+      document, and markup added at runtime would be invisible to it.
+
+      Dates and venue come from the site's own copy (Hero.jsx: "8-14 Feb 2027
+      PDEU, Gandhinagar"). No price is declared because the registration fee is
+      not stated anywhere in the project; an invented one would be worse than
+      none.
+    -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SportsEvent",
+        "name": "Energy Cup '27",
+        "alternateName": "Energy Cup 2027",
+        "description": "Energy Cup '27 is PDEU's inter-university sports fest in Gandhinagar, Gujarat. Fourteen sports across seven days, from cricket and football to kabaddi, athletics and tug of war.",
+        "startDate": "2027-02-08T09:00:00+05:30",
+        "endDate": "2027-02-14T20:00:00+05:30",
+        "eventStatus": "https://schema.org/EventScheduled",
+        "eventAttendanceMode": "https://schema.org/OfflineEventAttendanceMode",
+        "image": "https://abcdefghijklmnop-beige.vercel.app/og-image.png",
+        "url": "https://abcdefghijklmnop-beige.vercel.app/",
+        "sport": "Multi-sport",
+        "location": {
+          "@type": "Place",
+          "name": "Pandit Deendayal Energy University",
+          "address": {
+            "@type": "PostalAddress",
+            "streetAddress": "Raisan",
+            "addressLocality": "Gandhinagar",
+            "addressRegion": "Gujarat",
+            "postalCode": "382426",
+            "addressCountry": "IN"
+          }
+        },
+        "organizer": {
+          "@type": "Organization",
+          "name": "Sports Committee, OSAIL - Pandit Deendayal Energy University",
+          "url": "https://abcdefghijklmnop-beige.vercel.app/pdeu-sports"
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Functional routes, not content. Keeping them out of the index avoids
+# competing with the public pages and stops token URLs being crawled.
+Disallow: /admin
+Disallow: /checkin
+Disallow: /team
+Disallow: /verify/
+
+Sitemap: https://abcdefghijklmnop-beige.vercel.app/sitemap.xml

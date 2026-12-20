@@ -1,0 +1,514 @@
+.sport {
+  min-height: 70vh;
+  padding-bottom: 80px;
+}
+
+/* ---- hero ---- */
+
+.sport__hero {
+  position: relative;
+  min-height: 300px;
+  display: flex;
+  align-items: flex-end;
+  overflow: hidden;
+  background: var(--bg-tertiary);
+}
+
+.sport__hero-photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* The title sits on a photograph, so it needs its own contrast rather than
+   relying on whatever the image happens to be. */
+.sport__hero-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(6, 18, 42, 0.35) 0%,
+    rgba(6, 18, 42, 0.78) 55%,
+    rgba(6, 18, 42, 0.94) 100%
+  );
+}
+
+.sport__hero-body {
+  position: relative;
+  padding: 40px var(--page-gutter) 28px;
+  width: 100%;
+  color: #f3f1ea;
+}
+
+.sport__back {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #cfd6e3;
+}
+
+.sport__back:hover { color: var(--accent-orange); }
+
+.sport__title {
+  margin: 10px 0 0;
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: clamp(42px, 8vw, 84px);
+  line-height: 0.92;
+  text-transform: uppercase;
+  color: #fff;
+}
+
+.sport__tagline {
+  margin: 10px 0 0;
+  max-width: 54ch;
+  color: #e4e8f0;
+  font-size: 16px;
+}
+
+.sport__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin-top: 18px;
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #cfd6e3;
+}
+
+.sport__facts b { color: #fff; }
+.sport__open { color: #6ee7a8; }
+.sport__closed { color: #f5a097; }
+
+/* ---- the secondary nav ---- */
+
+.sport__nav {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  gap: 2px;
+  padding: 0 var(--page-gutter);
+  background: rgba(var(--bg-primary-rgb), 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border-dark);
+  /* Four tabs do not fit a narrow phone; scrolling beats wrapping them onto
+     a second line that pushes the content down. */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.sport__nav::-webkit-scrollbar { display: none; }
+
+.sport__tab {
+  flex: none;
+  padding: 16px 18px;
+  border: none;
+  border-bottom: 3px solid transparent;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.15s, border-color 0.15s;
+}
+
+.sport__tab:hover { color: var(--text-primary); }
+
+.sport__tab.is-active {
+  color: var(--accent-orange);
+  border-bottom-color: var(--accent-orange);
+}
+
+.sport__tab:focus-visible {
+  outline: 2px solid var(--accent-orange);
+  outline-offset: -4px;
+}
+
+/* ---- body ---- */
+
+.sport__body { padding: 0 var(--page-gutter); }
+
+.sport__section {
+  padding: 36px 0;
+  border-bottom: 1px solid var(--border-dark);
+}
+
+.sport__section:last-child { border-bottom: none; }
+
+.sport__section h2 {
+  margin: 0 0 20px;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 30px;
+  text-transform: uppercase;
+}
+
+.sport__group-title {
+  margin: 24px 0 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sport__note { padding: 24px var(--page-gutter); color: var(--text-muted); }
+.sport__note--error { color: var(--accent-orange); }
+.sport__empty { color: var(--text-muted); font-size: 15px; }
+.sport__prose { max-width: 70ch; line-height: 1.65; color: var(--text-secondary); }
+
+/* ---- secretaries ---- */
+
+.sport__secretaries {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.sport__secretary {
+  display: flex;
+  gap: 14px;
+  padding: 18px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dark);
+}
+
+.sport__avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: grid;
+  place-items: center;
+  background: var(--accent-orange);
+  color: var(--on-accent);
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: 22px;
+}
+
+.sport__secretary-name {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 20px;
+  text-transform: uppercase;
+}
+
+.sport__secretary-role {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sport__secretary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.sport__contact {
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border: 1px solid var(--border-mid);
+}
+
+.sport__contact--call { background: var(--accent-orange); color: var(--on-accent); border-color: var(--accent-orange); }
+.sport__contact--wa { color: var(--text-primary); }
+.sport__contact--wa:hover { border-color: var(--accent-orange); color: var(--accent-orange); }
+
+/* ---- fees and facts ---- */
+
+.sport__fees {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 12px;
+  margin-bottom: 26px;
+}
+
+.sport__fee {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dark);
+  border-left: 3px solid var(--accent-orange);
+}
+
+.sport__fee-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sport__fee-amount {
+  font-family: var(--font-heading);
+  font-weight: 900;
+  font-size: 28px;
+}
+
+.sport__fee-note { font-size: 12px; color: var(--text-muted); }
+
+.sport__facts-list {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 10px 22px;
+  margin: 0 0 26px;
+}
+
+.sport__facts-list dt {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sport__facts-list dd { margin: 0; color: var(--text-secondary); }
+
+.sport__rules {
+  max-width: 70ch;
+  padding-left: 20px;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+
+.sport__rules li { margin-bottom: 8px; }
+
+.sport__cta {
+  display: inline-block;
+  padding: 15px 26px;
+  background: var(--accent-orange);
+  color: var(--on-accent);
+  font-weight: 700;
+  font-size: 14px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.sport__cta:hover { background: var(--accent-amber); }
+
+/* ---- matches ---- */
+
+.sport__matches { display: grid; gap: 10px; }
+
+.sport__match {
+  padding: 14px 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dark);
+  border-left: 3px solid var(--border-mid);
+}
+
+.sport__match--live { border-left-color: var(--accent-orange); }
+.sport__match--finished { border-left-color: var(--accent-blue); }
+
+.sport__match-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sport__match-teams {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin: 10px 0;
+}
+
+.sport__team {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  font-size: 19px;
+  text-transform: uppercase;
+}
+
+.sport__team--right { text-align: right; }
+
+.sport__score {
+  font-family: var(--font-mono);
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sport__match-note { font-size: 12px; color: var(--text-muted); font-style: italic; }
+
+.sport__status { display: inline-flex; align-items: center; gap: 6px; }
+.sport__status--live { color: var(--accent-orange); font-weight: 700; }
+
+.sport__pulse {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent-orange);
+  animation: sportPulse 1.4s ease-in-out infinite;
+}
+
+@keyframes sportPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(0.75); }
+}
+
+/* ---- table ---- */
+
+.sport__table-wrap { overflow-x: auto; }
+
+.sport__table {
+  width: 100%;
+  min-width: 520px;
+  border-collapse: collapse;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.sport__table th {
+  padding: 10px;
+  text-align: left;
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.sport__table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid var(--border-dark);
+}
+
+.sport__table-name {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 17px;
+  text-transform: uppercase;
+}
+
+/* A qualification zone, marked with a bar as well as a tint: colour alone
+   would not reach anyone who cannot distinguish it. */
+.sport__table tr.is-qualified td { background: rgba(var(--accent-orange-rgb), 0.08); }
+.sport__table tr.is-qualified td:first-child { box-shadow: inset 3px 0 0 var(--accent-orange); }
+
+.sport__medals { margin-top: 28px; }
+
+.sport__medal-row {
+  display: grid;
+  grid-template-columns: 90px repeat(3, 1fr);
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-dark);
+  align-items: center;
+}
+
+.sport__medal-cat {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.sport__medal { padding-left: 22px; position: relative; font-weight: 600; }
+
+.sport__medal::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+}
+
+.sport__medal--gold::before { background: #d4a017; }
+.sport__medal--silver::before { background: #9fa6b2; }
+.sport__medal--bronze::before { background: #a9743c; }
+
+/* ---- bracket ---- */
+
+.sport__bracket {
+  display: flex;
+  gap: 18px;
+  overflow-x: auto;
+  padding-bottom: 12px;
+}
+
+.sport__round {
+  flex: none;
+  width: 230px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  /* Each round is centred against the one before it, so the tree reads left
+     to right the way a printed draw does. */
+  justify-content: space-around;
+}
+
+.sport__round-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border-mid);
+}
+
+.sport__tie {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-dark);
+}
+
+.sport__tie-side {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  font-size: 13px;
+}
+
+.sport__tie-side + .sport__tie-side { border-top: 1px solid var(--border-dark); }
+
+.sport__tie-side.is-winner {
+  background: rgba(var(--accent-orange-rgb), 0.1);
+  font-weight: 700;
+  box-shadow: inset 3px 0 0 var(--accent-orange);
+}
+
+/* ---- missing sport ---- */
+
+.sport--missing { padding: 100px var(--page-gutter); text-align: center; }
+.sport--missing h1 { font-family: var(--font-heading); font-size: 48px; text-transform: uppercase; }
+.sport--missing p { color: var(--text-muted); margin-bottom: 24px; }
+
+@media (max-width: 640px) {
+  .sport__hero { min-height: 230px; }
+  .sport__section h2 { font-size: 24px; }
+  .sport__facts-list { grid-template-columns: 1fr; gap: 4px 0; }
+  .sport__facts-list dd { margin-bottom: 10px; }
+  .sport__medal-row { grid-template-columns: 1fr; gap: 6px; }
+}

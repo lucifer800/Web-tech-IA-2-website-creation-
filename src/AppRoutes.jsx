@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import ScrollToTop from './components/ScrollToTop';
 import ResultPopup from './components/ResultPopup';
 import Home from './pages/Home';
+import SportPage from './pages/SportPage';
 import LiveResults from './pages/LiveResults';
 import PDEUSports from './pages/PDEUSports';
 import RegistrationPage from './pages/RegistrationPage';
@@ -29,6 +30,7 @@ function AppRoutes() {
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/live" element={<LiveResults />} />
+        <Route path="/sports/:slug" element={<SportPage />} />
         <Route path="/pdeu-sports" element={<PDEUSports />} />
         <Route path="/register" element={<RegistrationPage />} />
         <Route path="/team" element={<TeamPortal />} />

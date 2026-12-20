@@ -1,3 +1,5 @@
+import { sports } from './sports';
+
 export const SITE_URL = 'https://abcdefghijklmnop-beige.vercel.app';
 
 /**
@@ -30,6 +32,23 @@ export const routeMeta = {
       "Live scores, match results, tournament brackets, upcoming fixtures and the university medal tally from Energy Cup '27 at PDEU, Gandhinagar, 8-14 February 2027.",
   },
 };
+
+/**
+ * One entry per sport, generated rather than typed out fourteen times.
+ *
+ * These are the pages a search for "kabaddi tournament Gandhinagar" should
+ * find, so each gets its own title and description and is pre-rendered like
+ * any other public route.
+ */
+for (const sport of sports) {
+  routeMeta[`/sports/${sport.slug}`] = {
+    title: `${sport.name} | Energy Cup '27 at PDEU, Gandhinagar`,
+    description:
+      `${sport.name} at Energy Cup '27, PDEU Gandhinagar, 8-14 February 2027: ` +
+      `fixtures, live scores, standings, format, rules, entry fees and the ` +
+      `sports secretary to contact.`,
+  };
+}
 
 /** Routes worth pre-rendering: public content, not token-gated screens. */
 export const PRERENDER_ROUTES = Object.keys(routeMeta);

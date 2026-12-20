@@ -36,6 +36,16 @@ function signAdminToken(username) {
   return jwt.sign({ sub: username, role: 'admin' }, requireSecret(), { expiresIn: '12h' });
 }
 
+// A secretary's session. Only the id and the role travel in the token:
+// which sports they run is read from their record on each request, so that
+// reassigning or suspending someone takes effect at once rather than
+// whenever the token they are holding happens to run out.
+function signSecretaryToken(secretary) {
+  return jwt.sign({ sub: String(secretary._id), role: 'secretary' }, requireSecret(), {
+    expiresIn: '12h',
+  });
+}
+
 // Venue pass codes: printed as a QR on the invoice, scanned at the gate.
 // Derived from the registration ID, so the same registration always yields
 // the same code and a reprinted invoice stays valid. Nothing is stored; the
@@ -81,6 +91,7 @@ module.exports = {
   hashToken,
   signTeamToken,
   signAdminToken,
+  signSecretaryToken,
   verifyJwt,
   createPassCode,
   verifyPassCode,

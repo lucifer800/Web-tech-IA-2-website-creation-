@@ -37,7 +37,11 @@ function isAllowedOrigin(origin) {
 
 app.use(cors({
   origin: (origin, cb) => cb(null, !origin || isAllowedOrigin(origin)),
-  methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
+  // PUT and DELETE are needed by the staff routes: medals are saved with
+  // PUT, a fixture is removed with DELETE, and a sport profile is saved with
+  // PUT. Leaving them out blocked those calls from a browser at the preflight
+  // while curl, which never preflights, appeared to work.
+  methods: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
 
@@ -83,6 +87,16 @@ app.use('/api/results', resultsLimiter, require('./routes/results'));
 
 app.use('/api/team', require('./routes/team'));
 app.use('/api/admin', require('./routes/admin'));
+// Secretary accounts are managed by the admin, so this sits alongside the
+// admin routes and uses the same guard.
+app.use('/api/admin', require('./routes/staffAdmin'));
+
+// Staff area: admin or sports secretary, each scoped to what they run.
+app.use('/api/secretary', require('./routes/secretary'));
+
+// Public per-sport pages. Shares the results rate limit: it is polled by the
+// same visitors for the same reason.
+app.use('/api/sports', resultsLimiter, require('./routes/sports'));
 
 // Unknown /api path -> JSON, not Express's HTML error page.
 app.use('/api', (_req, res) => res.status(404).json({ error: 'Not found' }));

@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { useState, useRef } from 'react';
 import { sports, categories } from '../data/sports';
 import sportImages from '../data/sportImages';
@@ -45,7 +46,7 @@ function SportsRail() {
 
       <div ref={railRef} className="sports__rail">
         {filtered.map(sp => (
-          <a key={sp.slug} href={`#sport-${sp.slug}`} className="sports__card">
+          <Link key={sp.slug} to={`/sports/${sp.slug}`} className="sports__card">
             <div className="sports__card-image">
               {sportImages[sp.slug] ? (
                 <img src={sportImages[sp.slug]} alt={sp.name} className="sports__card-photo" />
@@ -72,7 +73,7 @@ function SportsRail() {
                 <span className="sports__card-link">Details →</span>
               </div>
             </div>
-          </a>
+          </Link>
         ))}
       </div>
     </section>

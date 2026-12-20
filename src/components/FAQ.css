@@ -99,6 +99,7 @@
   font-family: var(--font-mono);
   font-size: 10px;
   letter-spacing: 0.08em;
+  text-transform: uppercase;
   /* Not --text-faint. That was fine when this label sat inside a decorative
      placeholder, but it now names the venue next to the map, and faint on the
      dark surface measured 2.34:1 — unreadable at 10px. */

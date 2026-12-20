@@ -38,14 +38,14 @@ function FAQ() {
             <iframe
               className="faq__map-frame"
               src={mapEmbedUrl}
-              title={`Map of ${venue.name}, Raisan, Gandhinagar`}
+              title={`Satellite map of ${venue.placeName}, Raisan, Gandhinagar`}
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"
               allowFullScreen
             />
           </div>
           <div className="faq__map-actions">
-            <span className="faq__map-tag">{venue.shortName} · RAISAN, GANDHINAGAR</span>
+            <span className="faq__map-tag">{venue.placeName} · RAISAN, GANDHINAGAR</span>
             {/* An iframe cannot hand off to the Maps app, which is what a
                 visitor on a phone actually wants. */}
             <a

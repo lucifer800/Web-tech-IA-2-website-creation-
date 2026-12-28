@@ -168,7 +168,7 @@ function LiveResults() {
       <Navbar />
 
       <header className="live__hero">
-        <p className="live__kicker">Energy Cup '27 · 8–14 Feb</p>
+        <p className="live__kicker">Energy Cup '27 · 9–13 Feb</p>
         <h1 className="live__title">
           Live <span>scores</span>
         </h1>

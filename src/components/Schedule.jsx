@@ -3,7 +3,7 @@ import { dayLabels, fixtures, sportOptions } from '../data/fixtures';
 import './Schedule.css';
 
 function Schedule() {
-  const [activeDay, setActiveDay] = useState(1);
+  const [activeDay, setActiveDay] = useState(0);
   const [activeSport, setActiveSport] = useState('All sports');
 
   const dayFixtures = fixtures[activeDay] || [];

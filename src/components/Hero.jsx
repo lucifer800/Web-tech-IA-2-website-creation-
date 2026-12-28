@@ -50,7 +50,7 @@ function Hero() {
           />
           <div className="hero__tags">
             <span className="hero__badge">PDEU's flagship sports fest</span>
-            <span>8–14 Feb 2027 · PDEU, Gandhinagar</span>
+            <span>9–13 Feb 2027 · PDEU, Gandhinagar</span>
           </div>
           <h1 className="hero__title">
             Energy<br />Cup <span className="hero__accent">'27</span>
@@ -72,7 +72,7 @@ function Hero() {
         <div className="hero__clock-card">
           <div className="hero__clock-header">
             <span>Kick-off in</span>
-            <span className="hero__clock-tag">● Opening · 08.02.27</span>
+            <span className="hero__clock-tag">● Opening · 09.02.27</span>
           </div>
           <div className="hero__clock-grid">
             {clock.map((c) => (

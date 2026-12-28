@@ -14,12 +14,12 @@ export const routeMeta = {
   '/': {
     title: "Energy Cup '27 | PDEU Inter-University Sports Fest",
     description:
-      "Energy Cup '27 runs 8-14 February 2027 at PDEU, Gandhinagar. Fourteen sports, fixtures, standings and registration for university contingents across India.",
+      "Energy Cup '27 runs 9-13 February 2027 at PDEU, Gandhinagar. Fourteen sports, fixtures, standings and registration for university contingents across India.",
   },
   '/register': {
     title: "Register Your University | Energy Cup '27 at PDEU",
     description:
-      "Register your college contingent for Energy Cup '27 at PDEU, Gandhinagar, 8-14 February 2027. Pick your sports, add your squad and confirm your entry online.",
+      "Register your college contingent for Energy Cup '27 at PDEU, Gandhinagar, 9-13 February 2027. Pick your sports, add your squad and confirm your entry online.",
   },
   '/pdeu-sports': {
     title: 'PDEU Sports | Teams, Fixtures and Tournaments in Gandhinagar',
@@ -29,7 +29,7 @@ export const routeMeta = {
   '/live': {
     title: "Live Scores and Medal Tally | Energy Cup '27",
     description:
-      "Live scores, match results, tournament brackets, upcoming fixtures and the university medal tally from Energy Cup '27 at PDEU, Gandhinagar, 8-14 February 2027.",
+      "Live scores, match results, tournament brackets, upcoming fixtures and the university medal tally from Energy Cup '27 at PDEU, Gandhinagar, 9-13 February 2027.",
   },
 };
 
@@ -44,7 +44,7 @@ for (const sport of sports) {
   routeMeta[`/sports/${sport.slug}`] = {
     title: `${sport.name} | Energy Cup '27 at PDEU, Gandhinagar`,
     description:
-      `${sport.name} at Energy Cup '27, PDEU Gandhinagar, 8-14 February 2027: ` +
+      `${sport.name} at Energy Cup '27, PDEU Gandhinagar, 9-13 February 2027: ` +
       `fixtures, live scores, standings, format, rules, entry fees and the ` +
       `sports secretary to contact.`,
   };

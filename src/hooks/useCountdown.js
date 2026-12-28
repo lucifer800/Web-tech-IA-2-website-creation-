@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 
-const TARGET = new Date('2027-02-08T08:00:00+05:30').getTime();
+const TARGET = new Date('2027-02-09T08:00:00+05:30').getTime();
 
 function pad(n) {
   return String(Math.floor(n)).padStart(2, '0');

@@ -91,7 +91,7 @@ function PDEUSports() {
               <div className="pdeu__ec-meta">INTER-UNIVERSITY SPORTS FEST · MULTI-SPORT</div>
               <h3 className="pdeu__ec-name">Energy Cup <span className="pdeu__hero-accent">'27</span></h3>
               <div className="pdeu__ec-info">
-                <div className="pdeu__ec-info-cell"><div className="pdeu__ec-info-label">DATES</div><div>8–14 Feb 2027</div></div>
+                <div className="pdeu__ec-info-cell"><div className="pdeu__ec-info-label">DATES</div><div>9–13 Feb 2027</div></div>
                 <div className="pdeu__ec-info-cell"><div className="pdeu__ec-info-label">VENUE</div><div>PDEU, Gandhinagar</div></div>
                 <div className="pdeu__ec-info-cell"><div className="pdeu__ec-info-label">ENTRIES</div><div className="pdeu__hero-accent">Opening soon</div></div>
               </div>

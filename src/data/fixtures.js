@@ -1,18 +1,14 @@
 export const dayLabels = [
-  { label: 'Day 1', date: '08 Feb · Opening' },
-  { label: 'Day 2', date: '09 Feb · Tue' },
-  { label: 'Day 3', date: '10 Feb · Wed' },
-  { label: 'Day 4', date: '11 Feb · Thu' },
-  { label: 'Day 5', date: '12 Feb · Fri' },
-  { label: 'Day 6', date: '13 Feb · Sat' },
-  { label: 'Day 7', date: '14 Feb · Closing' },
+  { label: 'Day 1', date: '09 Feb · Opening' },
+  { label: 'Day 2', date: '10 Feb · Wed' },
+  { label: 'Day 3', date: '11 Feb · Thu' },
+  { label: 'Day 4', date: '12 Feb · Fri' },
+  { label: 'Day 5', date: '13 Feb · Closing' },
 ];
 
 export const fixtures = [
   [
     { time: '08:00', sport: 'Ceremony', match: 'Torch run & opening ceremony', venue: 'Main Ground' },
-  ],
-  [
     { time: '10:00', sport: 'Football', match: 'PDEU vs Nirma University', venue: 'Football Ground' },
     { time: '11:30', sport: 'Chess', match: 'Rounds 1–2 · Mixed team', venue: 'Seminar Hall' },
     { time: '14:00', sport: 'Basketball', match: 'DAU vs IIT Gandhinagar', venue: 'Basketball Court' },
@@ -39,8 +35,6 @@ export const fixtures = [
   [
     { time: '10:00', sport: 'Volleyball', match: 'Finals', venue: 'Volleyball Court' },
     { time: '14:00', sport: 'Football', match: 'Final', venue: 'Football Ground' },
-  ],
-  [
     { time: '18:00', sport: 'Ceremony', match: 'Closing ceremony & Energy Cup trophy', venue: 'Main Ground' },
   ],
 ];

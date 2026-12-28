@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 const { SPORTS, SPORTS_BY_SLUG } = require('../config/event');
-const { ROUNDS, STATUSES, CATEGORIES } = require('../services/results');
+const { ROUNDS, STATUSES, CATEGORIES, OUTCOMES } = require('../services/results');
 
 const SPORT_SLUGS = SPORTS.map(s => s.slug);
 
@@ -26,6 +26,15 @@ const matchSchema = new mongoose.Schema({
   category: { type: String, enum: CATEGORIES, default: 'men' },
   round: { type: String, enum: ROUNDS, default: 'league' },
   status: { type: String, enum: STATUSES, default: 'scheduled', index: true },
+
+  // How the fixture ended, which the scoreline cannot say on its own. A side
+  // that forfeits while ahead keeps the better score and still loses, so the
+  // winner of anything other than a played match is recorded here rather
+  // than inferred by comparing the two numbers.
+  outcome: { type: String, enum: OUTCOMES, default: 'played' },
+  // Which side was awarded the match. Only meaningful when outcome is
+  // walkover, conceded or awarded; left null for a match played out.
+  wonBy: { type: String, enum: ['A', 'B', null], default: null },
 
   teamA: { type: sideSchema, required: true },
   teamB: { type: sideSchema, required: true },

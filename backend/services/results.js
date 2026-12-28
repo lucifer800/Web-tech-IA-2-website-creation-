@@ -64,8 +64,37 @@ function toCard(match) {
  * Winner of a finished match, or null for a draw, an unfinished match or one
  * where a score is missing. Used for bracket progression and highlight text.
  */
+// How a fixture ended, which is not the same question as what the scoreboard
+// read. A side that is ahead when it forfeits has the better score and still
+// loses the match; before this existed, winnerOf compared the two numbers and
+// published the forfeiting side as the winner.
+const OUTCOMES = ['played', 'walkover', 'conceded', 'awarded', 'noResult'];
+
+// True when the result was decided by something other than the final score,
+// so the scoreline describes the match but does not settle it.
+function isAwarded(outcome) {
+  return outcome === 'walkover' || outcome === 'conceded' || outcome === 'awarded';
+}
+
 function winnerOf(match) {
   if (!match || match.status !== 'finished') return null;
+
+  const outcome = match.outcome || 'played';
+
+  // Abandoned with nothing decided. Not a draw: a draw is a result both
+  // sides earned, and this is the absence of one.
+  if (outcome === 'noResult') return null;
+
+  // Walkover, concession, or a committee ruling. The winner is recorded,
+  // never inferred, because the side that walks off is often the side in
+  // front: a kabaddi team leading 28-14 that refuses to continue has lost.
+  if (isAwarded(outcome)) {
+    if (match.wonBy === 'A') return match.teamA?.name || null;
+    if (match.wonBy === 'B') return match.teamB?.name || null;
+    // Awarded but nobody recorded to whom. Refuse to guess from the score.
+    return null;
+  }
+
   const a = match.teamA?.score;
   const b = match.teamB?.score;
   if (a == null || b == null || a === b) return null;
@@ -275,6 +304,28 @@ function applyMatchInput(match, body, { sportSlugs }) {
     if (!STATUSES.includes(b.status)) return 'Unknown status';
     match.status = b.status;
   }
+  if (typeof b.outcome === 'string') {
+    if (!OUTCOMES.includes(b.outcome)) return 'Unknown outcome';
+    match.outcome = b.outcome;
+  }
+  if ('wonBy' in b) {
+    if (b.wonBy !== 'A' && b.wonBy !== 'B' && b.wonBy !== null) {
+      return 'wonBy must be "A", "B" or null';
+    }
+    match.wonBy = b.wonBy;
+  }
+
+  // An awarded match that names no winner would publish no winner at all and
+  // silently drop out of the league table, which looks identical to a fixture
+  // nobody has got round to entering. Refuse it at the door instead.
+  if (isAwarded(match.outcome) && match.status === 'finished' && !match.wonBy) {
+    return 'A walkover, concession or awarded match must say which side won';
+  }
+  // The reverse: a side named as the winner of a match that was played out
+  // means someone changed the outcome back and left the field behind.
+  if (!isAwarded(match.outcome) && match.wonBy) {
+    match.wonBy = null;
+  }
 
   for (const side of ['teamA', 'teamB']) {
     const incoming = b[side];
@@ -305,6 +356,8 @@ function applyMatchInput(match, body, { sportSlugs }) {
 }
 
 module.exports = {
+  OUTCOMES,
+  isAwarded,
   cleanText,
   readScore,
   applyMatchInput,

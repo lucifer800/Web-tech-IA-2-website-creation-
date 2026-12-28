@@ -4,11 +4,17 @@
 // parts worth testing, and neither should need a MongoDB to run.
 
 const { SPORTS, SPORTS_BY_SLUG, DEADLINE } = require('../config/event');
-const { cleanText, toCard, winnerOf } = require('./results');
+const { cleanText, toCard, winnerOf , isAwarded } = require('./results');
 
 const DEFAULT_POINTS = { win: 3, draw: 1, loss: 0 };
 
 /** The four sections of a sport page, in the order the nav shows them. */
+// The round whose results build the league table. Every other value in
+// ROUNDS (r32, r16, qf, sf, bronze, final) is a knockout tie, played by the
+// teams the table produced, so counting it would let a semi-final rewrite
+// the standings that decided who reached it.
+const LEAGUE_ROUNDS = ['league'];
+
 const SECTIONS = ['overview', 'matches', 'leaderboard', 'bracket'];
 
 const asArray = v => (Array.isArray(v) ? v : []);
@@ -20,7 +26,7 @@ const asArray = v => (Array.isArray(v) ? v : []);
  * result, and counting it would make the table flicker between states while
  * people are watching it.
  */
-function tableFrom(matches, points = DEFAULT_POINTS) {
+function tableFrom(matches, points = DEFAULT_POINTS, leagueRounds = LEAGUE_ROUNDS) {
   const rule = { ...DEFAULT_POINTS, ...(points || {}) };
   const table = new Map();
 
@@ -31,6 +37,7 @@ function tableFrom(matches, points = DEFAULT_POINTS) {
       table.set(key, {
         name: key, played: 0, won: 0, lost: 0, drawn: 0,
         scored: 0, conceded: 0, points: 0,
+        awarded: 0, awardedAgainst: 0,
       });
     }
     return table.get(key);
@@ -46,7 +53,36 @@ function tableFrom(matches, points = DEFAULT_POINTS) {
     const b = row(m.teamB?.name);
     if (!a || !b) continue;
 
+    // A league table ranks the group stage. Knockout fixtures are played by
+    // the teams the table produced, so counting them would let a semi-final
+    // rewrite the standings that decided who reached it. They still appear
+    // in the match centre and the bracket.
+    if (leagueRounds && !leagueRounds.includes(m.round || 'league')) continue;
+
     if (m.status !== 'finished') continue;
+
+    const outcome = m.outcome || 'played';
+
+    // Abandoned with nothing settled: both sides stay listed, neither is
+    // charged a played match.
+    if (outcome === 'noResult') continue;
+
+    // Walkover, concession or committee ruling. The win and loss are real
+    // and count, but no score is added: there is no scoreline to add. A
+    // nominal 1-0 would otherwise sit in the same scored/conceded columns
+    // as a shooting aggregate near 1100, and a side could improve its
+    // difference by not turning up.
+    if (isAwarded(outcome)) {
+      const winner = m.wonBy === 'A' ? a : m.wonBy === 'B' ? b : null;
+      // Awarded to nobody is not a result. Refuse to invent one.
+      if (!winner) continue;
+      const loser = winner === a ? b : a;
+      a.played += 1; b.played += 1;
+      winner.won += 1; loser.lost += 1;
+      winner.points += rule.win; loser.points += rule.loss;
+      winner.awarded += 1; loser.awardedAgainst += 1;
+      continue;
+    }
 
     const sa = m.teamA?.score;
     const sb = m.teamB?.score;
@@ -247,6 +283,7 @@ function applyProfileInput(profile, body) {
 }
 
 module.exports = {
+  LEAGUE_ROUNDS,
   DEFAULT_POINTS,
   SECTIONS,
   SPORT_SLUGS: SPORTS.map(s => s.slug),

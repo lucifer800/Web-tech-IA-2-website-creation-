@@ -6,6 +6,7 @@ const Secretary = require('../models/Secretary');
 const SportProfile = require('../models/SportProfile');
 const { SPORTS } = require('../config/event');
 const { sportPageFrom } = require('../services/sports');
+const { formFor } = require('../services/scoring');
 const { logger } = require('../services/logger');
 
 const router = express.Router();
@@ -65,6 +66,18 @@ router.get('/:sport', async (req, res) => {
     logger.error({ err: error, sport: req.params.sport }, 'sport page failed');
     res.status(500).json({ error: 'Could not load that sport' });
   }
+});
+
+/**
+ * The score sheet for one sport: the fields a secretary fills in, with their
+ * labels, bounds and help text. Public because it is only labels -- the
+ * arithmetic that turns these into a score stays on the server -- and because
+ * the match centre uses the same labels to print a scoreline's detail back.
+ */
+router.get('/:sport/scoring', (req, res) => {
+  const form = formFor(req.params.sport);
+  if (!form) return res.status(404).json({ error: 'Unknown sport' });
+  res.json({ form });
 });
 
 module.exports = router;

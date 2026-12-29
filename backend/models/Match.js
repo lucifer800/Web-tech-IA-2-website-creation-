@@ -11,6 +11,12 @@ const sideSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     score: { type: Number, default: null, min: 0 },
+    // What the secretary wrote on the score sheet for this side: only the
+    // keys its sport's form defines. Mixed because the shape differs per
+    // sport and is checked in services/scoring.js before it reaches here --
+    // fourteen schemas would still need that check, and would freeze the
+    // forms into the database.
+    detail: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
   },
   { _id: false }
 );
@@ -38,6 +44,10 @@ const matchSchema = new mongoose.Schema({
 
   teamA: { type: sideSchema, required: true },
   teamB: { type: sideSchema, required: true },
+
+  // Score-sheet facts about the fixture rather than either side: overs per
+  // side, set targets, how it was decided. Same contract as a side's detail.
+  detail: { type: mongoose.Schema.Types.Mixed, default: () => ({}) },
 
   venue: { type: String, trim: true, default: '' },
   // Shown with the result: "won on penalties", "rain affected", and so on.

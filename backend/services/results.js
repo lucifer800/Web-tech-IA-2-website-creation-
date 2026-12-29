@@ -4,6 +4,10 @@
 // highlight window, and all of it can be unit tested without a MongoDB to
 // hand. The route files stay thin wrappers that fetch documents and call in.
 
+// Pure too: per-sport field definitions and the arithmetic that turns a
+// score sheet into the one number the table ranks on. No database, no clock.
+const { hasSpec, validateDetail, deriveScore } = require('./scoring');
+
 /** Knockout progression, weakest round first. Order drives bracket layout. */
 const ROUNDS = ['league', 'r32', 'r16', 'qf', 'sf', 'bronze', 'final'];
 
@@ -68,12 +72,29 @@ function toCard(match) {
 // read. A side that is ahead when it forfeits has the better score and still
 // loses the match; before this existed, winnerOf compared the two numbers and
 // published the forfeiting side as the winner.
-const OUTCOMES = ['played', 'walkover', 'conceded', 'awarded', 'noResult'];
+const OUTCOMES = ['played', 'tieBreak', 'walkover', 'conceded', 'awarded', 'noResult'];
 
 // True when the result was decided by something other than the final score,
 // so the scoreline describes the match but does not settle it.
 function isAwarded(outcome) {
   return outcome === 'walkover' || outcome === 'conceded' || outcome === 'awarded';
+}
+
+// Played out in full to a level scoreline, then settled by a penalty
+// shootout, a super over, a free-throw decider or a shoot-off. Unlike a
+// walkover this has a real scoreline that belongs in the table; it simply
+// does not name the winner. A knockout tie that finishes 1-1 is the case
+// comparing two numbers can never express, and the alternative -- adding a
+// phantom goal to the winner -- puts a goal in the scored column that nobody
+// kicked.
+function isTieBreak(outcome) {
+  return outcome === 'tieBreak';
+}
+
+// Every result whose winner is recorded rather than worked out by comparing
+// the two scores.
+function winnerIsRecorded(outcome) {
+  return isAwarded(outcome) || isTieBreak(outcome);
 }
 
 function winnerOf(match) {
@@ -88,10 +109,12 @@ function winnerOf(match) {
   // Walkover, concession, or a committee ruling. The winner is recorded,
   // never inferred, because the side that walks off is often the side in
   // front: a kabaddi team leading 28-14 that refuses to continue has lost.
-  if (isAwarded(outcome)) {
+  if (winnerIsRecorded(outcome)) {
     if (match.wonBy === 'A') return match.teamA?.name || null;
     if (match.wonBy === 'B') return match.teamB?.name || null;
-    // Awarded but nobody recorded to whom. Refuse to guess from the score.
+    // Recorded as decided, but nobody said to whom. Refuse to guess: for a
+    // tie-break the two scores are level by definition, so the comparison
+    // below would call a settled knockout tie a draw.
     return null;
   }
 
@@ -285,6 +308,12 @@ function readScore(value) {
  * be able to set sportName or finishedAt, which the model derives, nor add
  * fields the schema does not know about.
  */
+// Mongoose does not notice a replaced Mixed object on its own. Tests hand
+// this module plain objects, which have no markModified, hence the guard.
+function touch(doc, path) {
+  if (doc && typeof doc.markModified === 'function') doc.markModified(path);
+}
+
 function applyMatchInput(match, body, { sportSlugs }) {
   const b = body || {};
 
@@ -318,12 +347,14 @@ function applyMatchInput(match, body, { sportSlugs }) {
   // An awarded match that names no winner would publish no winner at all and
   // silently drop out of the league table, which looks identical to a fixture
   // nobody has got round to entering. Refuse it at the door instead.
-  if (isAwarded(match.outcome) && match.status === 'finished' && !match.wonBy) {
-    return 'A walkover, concession or awarded match must say which side won';
+  if (winnerIsRecorded(match.outcome) && match.status === 'finished' && !match.wonBy) {
+    return isTieBreak(match.outcome)
+      ? 'A match decided on a tie-break must say which side won it'
+      : 'A walkover, concession or awarded match must say which side won';
   }
   // The reverse: a side named as the winner of a match that was played out
   // means someone changed the outcome back and left the field behind.
-  if (!isAwarded(match.outcome) && match.wonBy) {
+  if (!winnerIsRecorded(match.outcome) && match.wonBy) {
     match.wonBy = null;
   }
 
@@ -342,6 +373,37 @@ function applyMatchInput(match, body, { sportSlugs }) {
     if (!points.skip) match[side].score = points.value;
   }
 
+  // The score sheet. Validated against the sport's own fields, then used to
+  // work out the canonical score, so the number the league table ranks on
+  // and the detail printed beneath it can never disagree.
+  if (hasSpec(match.sport)) {
+    if ('detail' in b) {
+      const checked = validateDetail(match.sport, 'match', b.detail);
+      if (checked.error) return checked.error;
+      match.detail = { ...(match.detail || {}), ...checked.value };
+      touch(match, 'detail');
+    }
+
+    for (const side of ['teamA', 'teamB']) {
+      const incoming = b[side];
+      if (!incoming || !('detail' in incoming)) continue;
+      const checked = validateDetail(match.sport, 'side', incoming.detail);
+      if (checked.error) return checked.error;
+      match[side].detail = { ...(match[side].detail || {}), ...checked.value };
+      touch(match, `${side}.detail`);
+    }
+
+    // Worked out from everything now on the fixture, not just what this
+    // request carried: a secretary correcting set two alone still gets the
+    // right "sets won" out of all three. A sport with nothing entered yet
+    // derives null, which leaves a directly typed score alone -- that is
+    // what keeps the existing admin screen working.
+    const derivedA = deriveScore(match.sport, match.teamA?.detail, match.teamB?.detail);
+    const derivedB = deriveScore(match.sport, match.teamB?.detail, match.teamA?.detail);
+    if (derivedA !== null) match.teamA.score = derivedA;
+    if (derivedB !== null) match.teamB.score = derivedB;
+  }
+
   if (typeof b.venue === 'string') match.venue = cleanText(b.venue, { max: 120});
   if (typeof b.note === 'string') match.note = cleanText(b.note, { max: 160 });
   if (typeof b.highlight === 'boolean') match.highlight = b.highlight;
@@ -358,6 +420,8 @@ function applyMatchInput(match, body, { sportSlugs }) {
 module.exports = {
   OUTCOMES,
   isAwarded,
+  isTieBreak,
+  winnerIsRecorded,
   cleanText,
   readScore,
   applyMatchInput,

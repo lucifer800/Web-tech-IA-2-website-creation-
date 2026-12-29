@@ -4,7 +4,7 @@
 // parts worth testing, and neither should need a MongoDB to run.
 
 const { SPORTS, SPORTS_BY_SLUG, DEADLINE } = require('../config/event');
-const { cleanText, toCard, winnerOf , isAwarded } = require('./results');
+const { cleanText, toCard, winnerOf, isAwarded, isTieBreak } = require('./results');
 
 const DEFAULT_POINTS = { win: 3, draw: 1, loss: 0 };
 
@@ -81,6 +81,29 @@ function tableFrom(matches, points = DEFAULT_POINTS, leagueRounds = LEAGUE_ROUND
       winner.won += 1; loser.lost += 1;
       winner.points += rule.win; loser.points += rule.loss;
       winner.awarded += 1; loser.awardedAgainst += 1;
+      continue;
+    }
+
+    // Decided on a penalty shootout, a super over, a free-throw decider or a
+    // shoot-off. Opposite case to the one above: the scoreline here is real
+    // -- both sides scored those goals over 90 minutes -- so it belongs in
+    // the scored and conceded columns. What it cannot do is name a winner,
+    // because a tie-break only happens when the two numbers are level. So
+    // the score is added and the winner is read from the record, instead of
+    // falling through to the comparison below, which would file a settled
+    // knockout tie as a draw and hand both sides a point.
+    if (isTieBreak(outcome)) {
+      const ta = m.teamA?.score;
+      const tb = m.teamB?.score;
+      if (ta == null || tb == null) continue;
+      const winner = m.wonBy === 'A' ? a : m.wonBy === 'B' ? b : null;
+      if (!winner) continue;
+      const loser = winner === a ? b : a;
+      a.played += 1; b.played += 1;
+      a.scored += ta; a.conceded += tb;
+      b.scored += tb; b.conceded += ta;
+      winner.won += 1; loser.lost += 1;
+      winner.points += rule.win; loser.points += rule.loss;
       continue;
     }
 

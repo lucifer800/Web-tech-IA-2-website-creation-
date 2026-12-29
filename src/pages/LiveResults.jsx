@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { explainOutcome } from '../lib/outcomes';
 import Navbar from '../components/Navbar';
 import Footer from '../components/Footer';
 import { useLiveResults, POLL_MS } from '../hooks/useLiveResults';
@@ -62,7 +63,9 @@ function MatchCard({ match, kind }) {
 
       <Score match={match} showScore={kind !== 'upcoming'} />
 
-      {(match.venue || match.note) && <p className="live__card-note">{match.note || match.venue}</p>}
+      {(match.venue || explainOutcome(match)) && (
+        <p className="live__card-note">{explainOutcome(match) || match.venue}</p>
+      )}
     </article>
   );
 }

@@ -253,3 +253,58 @@ test('a tie-break awarded to nobody counts for nobody', () => {
   }]);
   assert.strictEqual(rows.find(r => r.name === 'PDEU').played, 0);
 });
+
+test('a typed "sets won" cannot disagree with the sets actually played', () => {
+  const match = {
+    sport: 'volleyball', status: 'live', outcome: 'played', wonBy: null,
+    teamA: { name: 'PDEU', score: null, detail: {} },
+    teamB: { name: 'Nirma', score: null, detail: {} },
+  };
+  // The secretary types the set points correctly but fat-fingers the total.
+  const problem = applyMatchInput(match, {
+    teamA: { detail: { setPoints: [25, 23, 15], setsWon: 3 } },
+    teamB: { detail: { setPoints: [20, 25, 11], setsWon: 0 } },
+  }, { sportSlugs: SLUGS });
+  assert.strictEqual(problem, null);
+  assert.strictEqual(match.teamA.score, 2);
+  assert.strictEqual(match.teamB.score, 1);
+  // The sheet's own restatement is corrected rather than kept as typed.
+  assert.strictEqual(match.teamA.detail.setsWon, 2);
+  assert.strictEqual(match.teamB.detail.setsWon, 1);
+});
+
+test('the form marks a restated total as not for typing', () => {
+  const volley = formFor('volleyball').fields.find(f => f.key === 'setsWon');
+  assert.strictEqual(volley.computed, true);
+  // A field that is genuinely typed is not marked.
+  const points = formFor('volleyball').fields.find(f => f.key === 'setPoints');
+  assert.strictEqual(points.computed, undefined);
+});
+
+test('basketball and pickleball restate their totals too', () => {
+  assert.strictEqual(formFor('basketball').fields.find(f => f.key === 'points').computed, true);
+  assert.strictEqual(formFor('pickleball').fields.find(f => f.key === 'gamesWon').computed, true);
+});
+
+test('a published card carries the sheet and how the match ended', () => {
+  const { toCard } = require('../services/results');
+  const card = toCard({
+    _id: 'x', sport: 'volleyball', status: 'finished',
+    outcome: 'tieBreak', wonBy: 'A',
+    teamA: { name: 'PDEU', score: 2, detail: { setPoints: [25, 23, 15] } },
+    teamB: { name: 'Nirma', score: 1, detail: { setPoints: [20, 25, 11] } },
+    startsAt: new Date(0),
+  });
+  // Without the outcome a level scoreline on a card reads as a draw.
+  assert.strictEqual(card.outcome, 'tieBreak');
+  assert.strictEqual(card.wonBy, 'A');
+  // And the sheet is what lets the match centre print the set scores.
+  assert.deepStrictEqual(card.teamA.detail.setPoints, [25, 23, 15]);
+});
+
+test('a card for a match with no sheet still has somewhere to look', () => {
+  const { toCard } = require('../services/results');
+  const card = toCard({ _id: 'y', sport: 'chess', teamA: { name: 'A' }, teamB: { name: 'B' } });
+  assert.deepStrictEqual(card.teamA.detail, {});
+  assert.strictEqual(card.outcome, 'played');
+});

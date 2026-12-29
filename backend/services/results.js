@@ -6,7 +6,7 @@
 
 // Pure too: per-sport field definitions and the arithmetic that turns a
 // score sheet into the one number the table ranks on. No database, no clock.
-const { hasSpec, validateDetail, deriveScore } = require('./scoring');
+const { hasSpec, validateDetail, deriveScore, mirrorKey } = require('./scoring');
 
 /** Knockout progression, weakest round first. Order drives bracket layout. */
 const ROUNDS = ['league', 'r32', 'r16', 'qf', 'sf', 'bronze', 'final'];
@@ -55,8 +55,16 @@ function toCard(match) {
     round: m.round,
     roundLabel: ROUND_LABELS[m.round] || m.round,
     status: m.status,
-    teamA: { name: m.teamA?.name || '', score: m.teamA?.score ?? null },
-    teamB: { name: m.teamB?.name || '', score: m.teamB?.score ?? null },
+    // The outcome travels with the card because a scoreline cannot say it:
+    // a 1-1 final that went to penalties reads as a draw without it.
+    outcome: m.outcome || 'played',
+    wonBy: m.wonBy || null,
+    // The score sheet behind the two numbers, so the match centre can print
+    // "25-20, 23-25, 15-11" under a volleyball result. Safe to publish: it is
+    // what goes on the printed sheet pinned to the noticeboard.
+    teamA: { name: m.teamA?.name || '', score: m.teamA?.score ?? null, detail: m.teamA?.detail || {} },
+    teamB: { name: m.teamB?.name || '', score: m.teamB?.score ?? null, detail: m.teamB?.detail || {} },
+    detail: m.detail || {},
     venue: m.venue || '',
     note: m.note || '',
     startsAt: m.startsAt ? new Date(m.startsAt).toISOString() : null,
@@ -402,6 +410,21 @@ function applyMatchInput(match, body, { sportSlugs }) {
     const derivedB = deriveScore(match.sport, match.teamB?.detail, match.teamA?.detail);
     if (derivedA !== null) match.teamA.score = derivedA;
     if (derivedB !== null) match.teamB.score = derivedB;
+
+    // Keep the sheet's own restatement of the total honest. Whatever was
+    // typed into "sets won" is replaced by what the set points actually say,
+    // so the two can never be read against each other and disagree.
+    const mirror = mirrorKey(match.sport);
+    if (mirror) {
+      if (derivedA !== null) {
+        match.teamA.detail = { ...(match.teamA.detail || {}), [mirror]: derivedA };
+        touch(match, 'teamA.detail');
+      }
+      if (derivedB !== null) {
+        match.teamB.detail = { ...(match.teamB.detail || {}), [mirror]: derivedB };
+        touch(match, 'teamB.detail');
+      }
+    }
   }
 
   if (typeof b.venue === 'string') match.venue = cleanText(b.venue, { max: 120});

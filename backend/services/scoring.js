@@ -96,6 +96,24 @@ const DERIVE = {
     Array.isArray(own.seriesScores) && own.seriesScores.length ? sum(own.seriesScores) : null,
 };
 
+// Three sports ask for the headline number as a field of its own as well as
+// the units behind it: volleyball's "sets won" next to its set points,
+// basketball's "points" next to its quarters. Both are on the paper sheet, so
+// both are worth showing -- but only one of them can be authoritative. The
+// server fills these in from the derivation and the form shows them locked,
+// because a typed 3 sitting beside a derived 2 is the exact disagreement
+// this module exists to prevent.
+const MIRRORS = {
+  volleyball: 'setsWon',
+  basketball: 'points',
+  pickleball: 'gamesWon',
+};
+
+/** The field, if any, that merely restates this sport's derived score. */
+function mirrorKey(sport) {
+  return MIRRORS[sport] || null;
+}
+
 function numberOr(value) {
   if (value == null || value === '') return null;
   const n = Number(value);
@@ -214,12 +232,15 @@ function validateDetail(sport, which, input) {
 function formFor(sport) {
   const spec = specFor(sport);
   if (!spec) return null;
+  const mirror = mirrorKey(sport);
   return {
     sport,
     headline: spec.headline,
     drawPossible: spec.drawPossible,
     derived: isDerived(sport),
-    fields: spec.fields,
+    // `computed` tells the form to show the field but not let anyone type in
+    // it: the server writes it from the derivation on every save.
+    fields: spec.fields.map(f => (f.key === mirror ? { ...f, computed: true } : f)),
     matchFields: spec.matchFields,
   };
 }
@@ -232,6 +253,7 @@ module.exports = {
   validateDetail,
   deriveScore,
   isDerived,
+  mirrorKey,
   unitsWon,
   placingPoints,
 };

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { explainOutcome } from '../lib/outcomes';
 import { Link } from 'react-router-dom';
 import { useLiveResults } from '../hooks/useLiveResults';
 import './ResultPopup.css';
@@ -70,8 +71,13 @@ function ResultPopup() {
 
   if (!shown) return null;
 
-  const { teamA, teamB, winner, sportName, roundLabel, note } = shown;
+  const { teamA, teamB, winner, sportName, roundLabel, note, outcome } = shown;
   const headline = winner ? `${winner} win` : 'Full time';
+
+  // A winner announced over a level scoreline -- 30-30, or a 1-1 final -- reads
+  // as a mistake unless it says why. The secretary's own note wins where there
+  // is one; this is the fallback so the popup is never unexplainable.
+  const explanation = explainOutcome({ note, outcome });
 
   return (
     // role="status" rather than "alert": this is news, not a problem, so a
@@ -94,7 +100,7 @@ function ResultPopup() {
           <span className={winner === teamB.name ? 'is-winner' : undefined}>{teamB.name}</span>
         </div>
 
-        {note && <p className="result-pop__note">{note}</p>}
+        {explanation && <p className="result-pop__note">{explanation}</p>}
 
         <Link className="result-pop__link" to="/live" onClick={() => setShown(null)}>
           All results →

@@ -10,6 +10,7 @@ import TeamPortal from './pages/TeamPortal';
 import VerifyEmail from './pages/VerifyEmail';
 import AdminDashboard from './pages/AdminDashboard';
 import CheckIn from './pages/CheckIn';
+import SecretaryDashboard from './pages/SecretaryDashboard';
 
 /**
  * The route table, with no router around it.
@@ -37,6 +38,7 @@ function AppRoutes() {
         <Route path="/verify/:token" element={<VerifyEmail />} />
         <Route path="/admin" element={<AdminDashboard />} />
         <Route path="/checkin" element={<CheckIn />} />
+        <Route path="/secretary" element={<SecretaryDashboard />} />
       </Routes>
     </>
   );

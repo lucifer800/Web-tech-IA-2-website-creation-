@@ -6,6 +6,9 @@ export const HCAPTCHA_SITE_KEY =
 
 const ADMIN_KEY = 'ec27_admin_token';
 const TEAM_KEY = 'ec27_team_token';
+// Kept apart from the organiser's token on purpose: a secretary signing in on
+// a shared phone must not inherit, or hand on, admin rights.
+const STAFF_KEY = 'ec27_staff_token';
 
 export const adminToken = {
   get: () => localStorage.getItem(ADMIN_KEY),
@@ -17,6 +20,12 @@ export const teamToken = {
   get: () => localStorage.getItem(TEAM_KEY),
   set: t => localStorage.setItem(TEAM_KEY, t),
   clear: () => localStorage.removeItem(TEAM_KEY),
+};
+
+export const staffToken = {
+  get: () => localStorage.getItem(STAFF_KEY),
+  set: t => localStorage.setItem(STAFF_KEY, t),
+  clear: () => localStorage.removeItem(STAFF_KEY),
 };
 
 export class ApiError extends Error {

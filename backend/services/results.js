@@ -316,6 +316,38 @@ function readScore(value) {
  * be able to set sportName or finishedAt, which the model derives, nor add
  * fields the schema does not know about.
  */
+/**
+ * What a fixture looked like, for the audit trail.
+ *
+ * Deliberately includes `outcome`, `wonBy` and both score sheets, none of
+ * which the first version recorded. Without them a real change can persist as
+ * a row whose before and after are identical: reassigning a walkover from one
+ * side to the other moves the published winner without touching either score,
+ * and correcting a set the sheet got wrong often leaves "sets won" where it
+ * was. An audit row that cannot show those is worse than none, because it
+ * looks like evidence that nothing happened.
+ */
+function matchSnapshot(match) {
+  if (!match) return null;
+  const side = s => ({
+    name: s?.name ?? null,
+    score: s?.score ?? null,
+    // The sheet is the thing a secretary actually edits; the score is worked
+    // out from it. Recording only the score records only the symptom.
+    detail: s?.detail ? JSON.parse(JSON.stringify(s.detail)) : {},
+  });
+  return {
+    status: match.status,
+    round: match.round,
+    outcome: match.outcome || 'played',
+    wonBy: match.wonBy ?? null,
+    teamA: side(match.teamA),
+    teamB: side(match.teamB),
+    detail: match.detail ? JSON.parse(JSON.stringify(match.detail)) : {},
+    note: match.note || '',
+  };
+}
+
 // Mongoose does not notice a replaced Mixed object on its own. Tests hand
 // this module plain objects, which have no markModified, hence the guard.
 function touch(doc, path) {
@@ -442,6 +474,7 @@ function applyMatchInput(match, body, { sportSlugs }) {
 
 module.exports = {
   OUTCOMES,
+  matchSnapshot,
   isAwarded,
   isTieBreak,
   winnerIsRecorded,

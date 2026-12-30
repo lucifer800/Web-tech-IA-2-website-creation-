@@ -4,12 +4,14 @@ const rateLimit = require('express-rate-limit');
 const Registration = require('../models/Registration');
 const Match = require('../models/Match');
 const Medal = require('../models/Medal');
-const { STATUSES, CATEGORIES, toCard, cleanText, applyMatchInput } = require('../services/results');
+const AuditEvent = require('../models/AuditEvent');
+const { STATUSES, CATEGORIES, toCard, cleanText, applyMatchInput, matchSnapshot } = require('../services/results');
 const { requireAdmin } = require('../middleware/auth');
 const { signAdminToken, verifyPassCode } = require('../services/tokens');
 const { sendPaymentReceipt } = require('../services/emailService');
 const { SPORTS, SPORTS_BY_SLUG } = require('../config/event');
 const { logger, audit } = require('../services/logger');
+const { auditStats } = require('../services/auditStore');
 
 const router = express.Router();
 
@@ -375,7 +377,7 @@ router.patch('/matches/:id', requireAdmin, async (req, res) => {
     const match = await Match.findById(req.params.id);
     if (!match) return res.status(404).json({ error: 'Match not found' });
 
-    const before = { status: match.status, a: match.teamA.score, b: match.teamB.score };
+    const before = matchSnapshot(match);
 
     const problem = applyMatchFields(match, req.body);
     if (problem) return res.status(400).json({ error: problem });
@@ -383,8 +385,9 @@ router.patch('/matches/:id', requireAdmin, async (req, res) => {
     await match.save();
     audit('match.update', {
       id: String(match._id),
+      sport: match.sport,
       before,
-      after: { status: match.status, a: match.teamA.score, b: match.teamB.score },
+      after: matchSnapshot(match),
       by: req.auth?.sub,
     });
     res.json({ match: toCard(match) });
@@ -399,7 +402,15 @@ router.delete('/matches/:id', requireAdmin, async (req, res) => {
   try {
     const match = await Match.findByIdAndDelete(req.params.id);
     if (!match) return res.status(404).json({ error: 'Match not found' });
-    audit('match.delete', { id: req.params.id, sport: match.sport, by: req.auth?.sub });
+    // The whole fixture, because after this call there is nowhere else to
+    // read it from. A row saying only that something was deleted cannot
+    // answer the question anyone asks afterwards, which is what it said.
+    audit('match.delete', {
+      id: req.params.id,
+      sport: match.sport,
+      before: matchSnapshot(match),
+      by: req.auth?.sub,
+    });
     res.json({ ok: true });
   } catch (error) {
     if (error.name === 'CastError') return res.status(404).json({ error: 'Match not found' });
@@ -438,6 +449,14 @@ router.put('/medals', requireAdmin, async (req, res) => {
     };
 
     const medal = await Medal.findOne({ sport: b.sport, category });
+    // Taken before the assignment below overwrites it. A medal is the most
+    // disputed thing at a sports fest and the route's own comment says a
+    // podium is re-cut after a protest as a matter of course, so recording
+    // only where it landed and never where it came from answers none of the
+    // questions a protest raises.
+    const before = medal
+      ? { gold: medal.gold, silver: medal.silver, bronze: medal.bronze }
+      : null;
     if (medal) {
       Object.assign(medal, podium);
       await medal.save();
@@ -445,11 +464,62 @@ router.put('/medals', requireAdmin, async (req, res) => {
       await Medal.create({ sport: b.sport, category, ...podium });
     }
 
-    audit('medal.set', { sport: b.sport, category, ...podium, by: req.auth?.sub });
+    audit('medal.set', { sport: b.sport, category, before, after: podium, by: req.auth?.sub });
     res.json({ ok: true, sport: b.sport, category, ...podium });
   } catch (error) {
     logger.error({ err: error }, 'Admin medal set error');
     res.status(500).json({ error: 'Could not save the medals' });
+  }
+});
+
+// Reading the trail is itself a privileged action, so it gets its own limit:
+// without one, a single request with a big enough limit is an export of the
+// whole collection from a free-tier cluster.
+const auditLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Too many requests. Slow down.' },
+});
+
+/**
+ * The change history, newest first.
+ *
+ * Filters match the compound indexes on the model, so a query narrows on the
+ * index rather than loading every row and sorting it in memory -- the
+ * difference between a page and a timeout on a shared cluster.
+ */
+router.get('/audit', auditLimiter, requireAdmin, async (req, res) => {
+  try {
+    const filter = {};
+    if (req.query.action) filter.action = String(req.query.action);
+    if (req.query.sport) filter.sport = String(req.query.sport);
+    if (req.query.subjectId) filter.subjectId = String(req.query.subjectId);
+
+    if (req.query.from || req.query.to) {
+      filter.at = {};
+      const from = new Date(String(req.query.from || ''));
+      const to = new Date(String(req.query.to || ''));
+      if (!Number.isNaN(from.getTime())) filter.at.$gte = from;
+      if (!Number.isNaN(to.getTime())) filter.at.$lte = to;
+      if (!Object.keys(filter.at).length) delete filter.at;
+    }
+
+    // Clamped server-side, the same way the registrations list is: a limit
+    // the caller chooses is a limit an attacker chooses.
+    const limit = Math.min(200, Math.max(1, Number(req.query.limit) || 50));
+    const page = Math.max(1, Number(req.query.page) || 1);
+
+    const [total, events] = await Promise.all([
+      AuditEvent.countDocuments(filter),
+      AuditEvent.find(filter).sort({ at: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+    ]);
+
+    res.json({ page, limit, total, events, health: auditStats() });
+  } catch (error) {
+    logger.error({ err: error }, 'audit read failed');
+    res.status(500).json({ error: 'Could not load the history' });
   }
 });
 

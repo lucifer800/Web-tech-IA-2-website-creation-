@@ -5,6 +5,7 @@ const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const { logger, requestLogger } = require('./services/logger');
+const { flush: flushAudit, auditStats } = require('./services/auditStore');
 const { connect } = require('./config/database');
 const { initMonitoring, captureException } = require('./services/monitoring');
 
@@ -67,7 +68,15 @@ connect(logger).catch(err => {
   process.exit(1);
 });
 
-app.get('/api/health', (_req, res) => res.json({ ok: true }));
+app.get('/api/health', (_req, res) => {
+  // The audit counters ride along here because a failed audit write has
+  // nowhere else to complain to: its natural channel is stdout, which is the
+  // very thing the stored trail exists to replace. If every write is failing,
+  // this is where it shows -- without it the trail can be empty for three
+  // days of a five-day fest and look fine from the outside.
+  const audit = auditStats();
+  res.json({ ok: true, audit: { written: audit.written, failed: audit.failed, skipped: audit.skipped } });
+});
 app.get('/api/meta', require('./routes/meta'));
 
 app.post('/api/register', registerLimiter, require('./routes/register'));
@@ -129,7 +138,18 @@ process.on('uncaughtException', err => {
 // Render sends SIGTERM on deploy; finish in-flight requests first.
 process.on('SIGTERM', () => {
   logger.info('SIGTERM received, shutting down');
-  server.close(() => process.exit(0));
+  // server.close fires as soon as the last socket closes, which is sooner
+  // than an audit write started microseconds earlier can reach Atlas. Render
+  // redeploys often, so without this drain the row reliably lost is the one
+  // from the last save before a deploy -- the one most worth keeping.
+  server.close(async () => {
+    try {
+      await flushAudit(5000);
+    } catch {
+      // Shutting down regardless; a failed drain must not hang the dyno.
+    }
+    process.exit(0);
+  });
 });
 
 module.exports = app;

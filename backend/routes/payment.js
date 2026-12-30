@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const Razorpay = require('razorpay');
 const Registration = require('../models/Registration');
 const { sendPaymentReceipt } = require('../services/emailService');
-const { logger } = require('../services/logger');
+const { logger, audit } = require('../services/logger');
 
 const router = express.Router();
 
@@ -54,8 +54,16 @@ router.post('/order', requireGateway, async (req, res) => {
     });
 
     reg.razorpayOrderId = order.id;
+    const wasStatus = reg.paymentStatus;
     reg.paymentStatus = 'pending';
     await reg.save();
+    audit('payment.pending', {
+      registrationId: reg.registrationId,
+      before: { paymentStatus: wasStatus },
+      after: { paymentStatus: 'pending' },
+      by: 'razorpay',
+      as: 'system',
+    });
 
     res.json({
       success: true,
@@ -76,11 +84,24 @@ router.post('/order', requireGateway, async (req, res) => {
 
 async function markPaid(reg, paymentId, amountPaise) {
   if (reg.paymentStatus === 'paid') return false;
+  const was = reg.paymentStatus;
   reg.paymentStatus = 'paid';
   reg.razorpayPaymentId = paymentId;
   reg.amountPaid = Math.round((amountPaise || 0) / 100) || reg.totalFee;
   reg.paidAt = new Date();
   await reg.save();
+  // Recorded like any other change to a payment. Without this the trail
+  // holds the organisers' manual corrections and nothing about the automatic
+  // transitions they are correcting, and a gap in an otherwise authoritative
+  // history reads as "nobody touched it" rather than "this path was never
+  // instrumented".
+  audit('payment.paid', {
+    registrationId: reg.registrationId,
+    before: { paymentStatus: was },
+    after: { paymentStatus: 'paid', amountPaid: reg.amountPaid },
+    by: 'razorpay',
+    as: 'system',
+  });
   return true;
 }
 
@@ -152,8 +173,16 @@ router.post('/webhook', express.raw({ type: '*/*' }), async (req, res) => {
     } else if (event?.event === 'payment.failed' && payment?.order_id) {
       const reg = await Registration.findOne({ razorpayOrderId: payment.order_id });
       if (reg && reg.paymentStatus !== 'paid') {
+        const wasStatus = reg.paymentStatus;
         reg.paymentStatus = 'failed';
         await reg.save();
+        audit('payment.failed', {
+          registrationId: reg.registrationId,
+          before: { paymentStatus: wasStatus },
+          after: { paymentStatus: 'failed' },
+          by: 'razorpay',
+          as: 'system',
+        });
       }
     }
 

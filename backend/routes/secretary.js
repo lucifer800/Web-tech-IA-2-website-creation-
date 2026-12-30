@@ -6,7 +6,7 @@ const SportProfile = require('../models/SportProfile');
 const Match = require('../models/Match');
 const { signSecretaryToken } = require('../services/tokens');
 const { applyProfileInput } = require('../services/sports');
-const { applyMatchInput } = require('../services/results');
+const { applyMatchInput, matchSnapshot } = require('../services/results');
 const { SPORTS } = require('../config/event');
 const { requireStaff, requireSportAccess, canManageSport } = require('../middleware/auth');
 const { logger, audit } = require('../services/logger');
@@ -251,11 +251,7 @@ router.patch('/matches/:id', requireStaff, async (req, res) => {
       return res.status(403).json({ error: 'You do not manage this sport' });
     }
 
-    const before = {
-      status: match.status,
-      teamA: { name: match.teamA.name, score: match.teamA.score },
-      teamB: { name: match.teamB.name, score: match.teamB.score },
-    };
+    const before = matchSnapshot(match);
 
     // Moving a fixture to a sport they also run is allowed; to one they do
     // not is not, so the permitted set is theirs, not every slug.
@@ -271,11 +267,7 @@ router.patch('/matches/:id', requireStaff, async (req, res) => {
       sport: match.sport,
       matchId: String(match._id),
       before,
-      after: {
-        status: match.status,
-        teamA: { name: match.teamA.name, score: match.teamA.score },
-        teamB: { name: match.teamB.name, score: match.teamB.score },
-      },
+      after: matchSnapshot(match),
     });
     res.json({ match });
   } catch (error) {

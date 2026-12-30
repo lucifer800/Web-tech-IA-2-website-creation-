@@ -60,8 +60,25 @@ function requestLogger(req, res, next) {
 
 // Deliberate, separate stream for anything an organiser changes. When a row
 // looks wrong later, this is what says who touched it and when.
+//
+// Written twice, on purpose. The pino line keeps the shape the call sites
+// already use and stays greppable while the process lives; the stored row is
+// the one still there after Render recycles the container, which is when a
+// score dispute actually gets raised.
 function audit(action, details) {
   logger.info({ audit: true, action, ...details }, `audit: ${action}`);
+
+  // Required here rather than at the top of the file: this module is pulled
+  // in by nearly everything, and the store reaches a Mongoose model, so a
+  // top-level import would make the load order matter. Node caches it.
+  try {
+    // eslint-disable-next-line global-require
+    require('./auditStore').record(action, details);
+  } catch (err) {
+    // The audit trail failing must never be the reason a save fails. The
+    // store swallows its own errors; this guards the require itself.
+    logger.error({ err: err?.name }, 'audit store unavailable');
+  }
 }
 
 module.exports = { logger, requestLogger, audit, maskEmail, maskPhone };

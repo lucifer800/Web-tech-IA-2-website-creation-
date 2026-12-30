@@ -1,6 +1,6 @@
 import { sports } from './sports';
 
-export const SITE_URL = 'https://abcdefghijklmnop-beige.vercel.app';
+export const SITE_URL = 'https://pdeu-energycup27.vercel.app';
 
 /**
  * Per-route metadata, in one place because it is needed twice: the pages read

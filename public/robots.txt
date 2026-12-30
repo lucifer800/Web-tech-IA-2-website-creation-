@@ -8,4 +8,4 @@ Disallow: /checkin
 Disallow: /team
 Disallow: /verify/
 
-Sitemap: https://abcdefghijklmnop-beige.vercel.app/sitemap.xml
+Sitemap: https://pdeu-energycup27.vercel.app/sitemap.xml

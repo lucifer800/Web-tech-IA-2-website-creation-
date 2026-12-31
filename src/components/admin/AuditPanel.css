@@ -1,0 +1,407 @@
+/* The history panel on the organiser's desk.
+   Light theme like the rest of the site; the only colour is on the two sides
+   of a change, so the eye lands on what moved. */
+
+.au {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1px solid var(--border-dark);
+}
+
+.au__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.au__bar h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 24px;
+  text-transform: uppercase;
+  color: var(--text-primary);
+}
+
+.au__hint {
+  margin: 4px 0 0;
+  font-size: 14px;
+  color: var(--text-muted);
+  max-width: 54ch;
+}
+
+.au__bar-actions {
+  display: flex;
+  gap: 8px;
+}
+
+/* --- the health strip ------------------------------------------------ */
+
+.au-health {
+  margin: 18px 0 0;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-dark);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.au-health--bad {
+  background: #fdf0ef;
+  border-color: #e4b4ae;
+  color: #8c1a20;
+  font-weight: 500;
+}
+
+/* --- filters ---------------------------------------------------------- */
+
+.au__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+  margin: 18px 0 8px;
+}
+
+.au__filters label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.au__filters select,
+.au__filters input {
+  /* 16px keeps iOS from zooming the page when a field takes focus. */
+  font-size: 16px;
+  font-family: var(--font-body);
+  padding: 7px 10px;
+  border: 1px solid var(--border-mid);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  min-width: 160px;
+}
+
+.au__filter-id input {
+  min-width: 260px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+.au__clear {
+  margin-bottom: 8px;
+}
+
+.au__count {
+  margin: 10px 0 6px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.au__empty {
+  margin: 20px 0;
+  padding: 24px;
+  text-align: center;
+  color: var(--text-muted);
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+}
+
+/* --- one event -------------------------------------------------------- */
+
+.au__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.au-event {
+  border: 1px solid var(--border-dark);
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+}
+
+.au-event--open {
+  border-color: var(--border-light);
+}
+
+.au-event__head {
+  display: grid;
+  grid-template-columns: 130px minmax(0, 1fr) 150px 86px;
+  gap: 12px;
+  align-items: start;
+  padding: 10px 14px;
+}
+
+.au-event__when {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.au-event__sport {
+  text-transform: capitalize;
+  font-size: 11px;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+}
+
+.au-event__what {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.au-event__action {
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.au-event__teams {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.au-event__summary {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  color: var(--accent-orange-light);
+  word-break: break-word;
+}
+
+.au-event__summary--none {
+  color: var(--text-faint);
+  font-style: italic;
+}
+
+.au-event__who {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  text-align: right;
+}
+
+.au-event__who strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.au-event__who span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-faint);
+}
+
+.au-event__tools {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+}
+
+.au-linkish {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-size: 12px;
+  color: var(--accent-blue);
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.au-linkish:hover {
+  color: var(--accent-orange);
+}
+
+/* --- the change table ------------------------------------------------- */
+
+.au-event__body {
+  padding: 0 14px 14px;
+  border-top: 1px solid var(--border-dark);
+  background: var(--bg-primary);
+}
+
+.au-changes {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 12px;
+  font-size: 13px;
+}
+
+.au-changes thead th {
+  text-align: left;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-faint);
+  font-weight: 600;
+  padding: 0 10px 6px 0;
+  border-bottom: 1px solid var(--border-dark);
+}
+
+.au-change th {
+  text-align: left;
+  font-weight: 500;
+  color: var(--text-secondary);
+  padding: 7px 10px 7px 0;
+  vertical-align: top;
+}
+
+.au-change td {
+  padding: 7px 10px 7px 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  vertical-align: top;
+  width: 30%;
+}
+
+.au-change + .au-change th,
+.au-change + .au-change td {
+  border-top: 1px solid var(--cream-line);
+}
+
+.au-change--lead th,
+.au-change--lead td {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+.au-change__side {
+  display: block;
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--text-faint);
+}
+
+.au-change__auto {
+  display: block;
+  font-size: 10.5px;
+  font-weight: 400;
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+.au-change__from {
+  color: var(--text-muted);
+  text-decoration: line-through;
+  text-decoration-color: var(--border-light);
+}
+
+.au-change__to {
+  color: var(--accent-orange-light);
+  font-weight: 600;
+}
+
+/* --- the leftovers ---------------------------------------------------- */
+
+.au-extra {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  margin: 12px 0 0;
+  font-size: 12.5px;
+}
+
+.au-extra div {
+  display: flex;
+  gap: 6px;
+}
+
+.au-extra dt {
+  color: var(--text-faint);
+  text-transform: uppercase;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  padding-top: 1px;
+}
+
+.au-extra dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  color: var(--text-secondary);
+  word-break: break-word;
+}
+
+.au-expiry {
+  margin: 12px 0 0;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-faint);
+}
+
+/* --- phones ----------------------------------------------------------- */
+
+@media (max-width: 760px) {
+  .au-event__head {
+    grid-template-columns: 1fr auto;
+    grid-template-areas:
+      'when tools'
+      'what what'
+      'who  who';
+  }
+
+  .au-event__when { grid-area: when; flex-direction: row; gap: 8px; align-items: baseline; }
+  .au-event__what { grid-area: what; }
+  .au-event__who  { grid-area: who; flex-direction: row; gap: 6px; align-items: baseline; text-align: left; }
+  .au-event__tools { grid-area: tools; flex-direction: row; gap: 10px; }
+
+  .au__filters label,
+  .au__filters select,
+  .au__filters input,
+  .au__filter-id input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .au-changes,
+  .au-changes tbody,
+  .au-changes tr,
+  .au-changes th,
+  .au-changes td {
+    display: block;
+    width: auto;
+  }
+
+  .au-changes thead { display: none; }
+
+  .au-change {
+    padding: 8px 0;
+    border-top: 1px solid var(--cream-line);
+  }
+
+  .au-change th { padding-bottom: 2px; }
+
+  .au-change td {
+    padding: 0;
+    display: inline-block;
+  }
+
+  .au-change__from::after {
+    content: ' → ';
+    color: var(--text-faint);
+    text-decoration: none;
+  }
+}
+
+/* A deleted row has one value column, not a before and an after. */
+.au-changes--state .au-change td {
+  width: auto;
+}

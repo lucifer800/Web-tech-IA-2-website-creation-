@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, adminToken, download, rupees, ApiError } from '../lib/api';
 import MatchesPanel from '../components/admin/MatchesPanel';
+import AuditPanel from '../components/admin/AuditPanel';
 import './AdminDashboard.css';
 
 const STATUSES = ['unpaid', 'pending', 'paid', 'refunded', 'failed'];
@@ -333,6 +334,8 @@ export default function AdminDashboard() {
       )}
 
       <MatchesPanel token={token} />
+
+      <AuditPanel token={token} />
     </div>
   );
 }

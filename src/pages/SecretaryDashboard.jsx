@@ -18,7 +18,7 @@ const STATUSES = ['scheduled', 'live', 'finished', 'cancelled'];
 // Outcomes where the winner is recorded rather than read off the scoreline.
 const RECORDS_WINNER = new Set(['tieBreak', 'walkover', 'conceded', 'awarded']);
 
-function Login({ onAuthed }) {
+function Login({ onAuthed, notice }) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
@@ -68,6 +68,7 @@ function Login({ onAuthed }) {
           required
         />
 
+        {!error && notice && <div className="sec-notice">{notice}</div>}
         {error && <div className="sec-error">{error}</div>}
 
         <button type="submit" disabled={busy}>
@@ -405,31 +406,188 @@ function SportPanel({ token, slug, name, onCountsStale }) {
   );
 }
 
+/**
+ * Choosing a password.
+ *
+ * Rendered as an overlay rather than as a screen of its own, so that when an
+ * admin resets the password of somebody halfway through typing a score, the
+ * score sheet underneath survives and is still there when this closes.
+ */
+function ChangePassword({ token, forced, onDone, onClose }) {
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [again, setAgain] = useState('');
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  const submit = async e => {
+    e.preventDefault();
+    if (next !== again) {
+      setError('The two new passwords are not the same');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api('/api/secretary/me/password', {
+        method: 'POST',
+        token,
+        body: { currentPassword: current, newPassword: next },
+      });
+      // The server hands back a fresh token: the one in storage was tied to
+      // the old password and stopped working the moment this succeeded.
+      if (res.token) staffToken.set(res.token);
+      onDone(res.token || token);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="sec-modal" role="dialog" aria-modal="true" aria-labelledby="sec-pw-title">
+      <form className="sec-modal__card" onSubmit={submit}>
+        <h2 id="sec-pw-title">
+          {forced ? 'Choose your own password' : 'Change your password'}
+        </h2>
+        {forced && (
+          <p className="sec-modal__why">
+            You are still using the password the committee handed you. Pick one
+            only you know before entering any scores.
+          </p>
+        )}
+
+        <label htmlFor="pw-current">
+          {forced ? 'The password you were given' : 'Current password'}
+        </label>
+        <input
+          id="pw-current"
+          type={show ? 'text' : 'password'}
+          value={current}
+          onChange={e => setCurrent(e.target.value)}
+          autoComplete="current-password"
+          autoCapitalize="none"
+          required
+        />
+
+        <label htmlFor="pw-next">New password</label>
+        <input
+          id="pw-next"
+          type={show ? 'text' : 'password'}
+          value={next}
+          onChange={e => setNext(e.target.value)}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          required
+        />
+        {/* The rule is shown before she types, not discovered by failing. */}
+        <p className="sec-modal__rule">
+          At least 10 characters, and not the one you
+          {forced ? ' were given' : ' have now'}.
+        </p>
+
+        <label htmlFor="pw-again">New password again</label>
+        <input
+          id="pw-again"
+          type={show ? 'text' : 'password'}
+          value={again}
+          onChange={e => setAgain(e.target.value)}
+          autoComplete="new-password"
+          autoCapitalize="none"
+          required
+        />
+
+        <label className="sec-modal__show">
+          <input type="checkbox" checked={show} onChange={e => setShow(e.target.checked)} />
+          <span>Show what I am typing</span>
+        </label>
+
+        {error && <div className="sec-error">{error}</div>}
+
+        <div className="sec-modal__actions">
+          {!forced && (
+            <button type="button" className="sec-modal__cancel" onClick={onClose}>
+              Cancel
+            </button>
+          )}
+          <button type="submit" disabled={busy}>
+            {busy ? 'Saving…' : 'Save password'}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
 function SecretaryDashboard() {
   const [token, setToken] = useState(() => staffToken.get());
   const [me, setMe] = useState(null);
   const [sports, setSports] = useState([]);
   const [active, setActive] = useState(null);
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [mustChange, setMustChange] = useState(false);
+  const [changing, setChanging] = useState(false);
+
+  const bounce = useCallback(message => {
+    staffToken.clear();
+    setToken(null);
+    setMe(null);
+    setSports([]);
+    setActive(null);
+    setMustChange(false);
+    setNotice(message || '');
+  }, []);
 
   const load = useCallback(async t => {
     try {
-      const [who, mine] = await Promise.all([
-        api('/api/secretary/me', { token: t }),
-        api('/api/secretary/my-sports', { token: t }),
-      ]);
+      // /me is asked first and on its own, because it is one of the two
+      // routes that stay open while a password change is outstanding. Asking
+      // it alongside /my-sports would mean the ordinary first-login path
+      // arrived as a rejected promise, and the screen she needs would be
+      // reached through an error handler.
+      const who = await api('/api/secretary/me', { token: t });
       setMe(who);
+      setError('');
+
+      if (who.kind === 'secretary' && who.mustChangePassword) {
+        setMustChange(true);
+        return;
+      }
+      setMustChange(false);
+
+      const mine = await api('/api/secretary/my-sports', { token: t });
       setSports(mine.sports || []);
       setActive(current => current || mine.sports?.[0]?.slug || null);
     } catch (err) {
-      // An expired or revoked token should land on the login form, not on an
-      // error the secretary can do nothing about.
+      // Read the reason before the status. A refusal that says what to do
+      // about it must not be mistaken for a session running out.
+      if (err.body?.code === 'PASSWORD_CHANGE_REQUIRED') {
+        setMustChange(true);
+        return;
+      }
       if (err.status === 401 || err.status === 403) {
-        staffToken.clear();
-        setToken(null);
+        // Carry the server's sentence to the login form when it has one --
+        // suspended, or a password reset out from under her. An unexplained
+        // return to the login screen reads as "the app lost my work".
+        bounce(err.body?.code ? err.message : '');
         return;
       }
       setError(err.message);
+    }
+  }, [bounce]);
+
+  // Refreshing the tab counts happens after a save that already succeeded.
+  // It must never be able to sign her out or show an error over a score that
+  // was recorded: the worst honest outcome is a stale count.
+  const refreshCounts = useCallback(async t => {
+    try {
+      const mine = await api('/api/secretary/my-sports', { token: t });
+      setSports(mine.sports || []);
+    } catch (err) {
+      if (err.body?.code === 'PASSWORD_CHANGE_REQUIRED') setMustChange(true);
     }
   }, []);
 
@@ -438,15 +596,21 @@ function SecretaryDashboard() {
   }, [token, load]);
 
   if (!token) {
-    return <Login onAuthed={setToken} />;
+    return <Login onAuthed={t => { setNotice(''); setToken(t); }} notice={notice} />;
   }
 
-  const signOut = () => {
-    staffToken.clear();
-    setToken(null);
-    setMe(null);
-    setSports([]);
-    setActive(null);
+  const signOut = () => bounce('');
+
+  const afterChange = fresh => {
+    setMustChange(false);
+    setChanging(false);
+    // The token held in state is the one every panel below is using. The old
+    // one died the instant the password changed, so writing the fresh one to
+    // storage is not enough: it has to reach the tree, or the first thing she
+    // sees after doing what she was told is "your sign-in has ended".
+    // Setting it re-runs the load effect, so there is no second fetch here.
+    if (fresh && fresh !== token) setToken(fresh);
+    else load(token);
   };
 
   return (
@@ -459,7 +623,12 @@ function SecretaryDashboard() {
             {me?.allSports && ' — all sports'}
           </p>
         </div>
-        <button type="button" onClick={signOut}>Sign out</button>
+        <div className="sec__top-actions">
+          {me?.kind === 'secretary' && !mustChange && (
+            <button type="button" onClick={() => setChanging(true)}>Password</button>
+          )}
+          <button type="button" onClick={signOut}>Sign out</button>
+        </div>
       </header>
 
       {error && <div className="sec-error">{error}</div>}
@@ -489,7 +658,16 @@ function SecretaryDashboard() {
           token={token}
           slug={active}
           name={sports.find(s => s.slug === active)?.name || active}
-          onCountsStale={() => load(token)}
+          onCountsStale={() => refreshCounts(token)}
+        />
+      )}
+
+      {(mustChange || changing) && (
+        <ChangePassword
+          token={token}
+          forced={mustChange}
+          onDone={afterChange}
+          onClose={() => setChanging(false)}
         />
       )}
     </main>

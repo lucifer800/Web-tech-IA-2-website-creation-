@@ -47,6 +47,17 @@ const secretarySchema = new mongoose.Schema({
   // once the secretary chooses their own.
   mustChangePassword: { type: Boolean, default: true },
 
+  // When the current password was set. Travels in the token so that changing
+  // or resetting a password ends every session issued before it.
+  //
+  // The default is null, not Date.now. A function default is re-evaluated
+  // every time Mongoose hydrates a document that lacks the field, so an
+  // account created before this field existed would read back a DIFFERENT
+  // value on every request and could never match a token. null means "no
+  // epoch recorded", which is read as "accept any token for this account" --
+  // so nobody holding a valid session is thrown out by the deploy.
+  passwordChangedAt: { type: Date, default: null },
+
   lastLoginAt: { type: Date, default: null },
   createdAt: { type: Date, default: Date.now },
   updatedAt: { type: Date, default: Date.now },

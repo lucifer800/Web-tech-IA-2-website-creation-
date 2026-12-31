@@ -71,6 +71,7 @@ router.post('/secretaries', requireAdmin, async (req, res) => {
       email: String(req.body?.email || '').trim().toLowerCase().slice(0, 120),
       sports,
       mustChangePassword: true,
+      passwordChangedAt: new Date(),
     });
 
     // The password is never logged: it goes in the response body once, for
@@ -126,6 +127,7 @@ router.post('/secretaries/:id/password', requireAdmin, async (req, res) => {
 
     const password = temporaryPassword();
     secretary.passwordHash = await Secretary.hashPassword(password);
+    secretary.passwordChangedAt = new Date();
     secretary.mustChangePassword = true;
     await secretary.save();
 

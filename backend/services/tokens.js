@@ -41,9 +41,16 @@ function signAdminToken(username) {
 // reassigning or suspending someone takes effect at once rather than
 // whenever the token they are holding happens to run out.
 function signSecretaryToken(secretary) {
-  return jwt.sign({ sub: String(secretary._id), role: 'secretary' }, requireSecret(), {
-    expiresIn: '12h',
-  });
+  const payload = { sub: String(secretary._id), role: 'secretary' };
+  // Binds the session to the password it was issued under. Without this, a
+  // stranger holding a leaked temporary password can sign in, sit on the
+  // token while the password-change gate refuses every request, and be
+  // handed full access the moment the real secretary complies -- because the
+  // flag that was blocking them is cleared by her, for everyone.
+  if (secretary.passwordChangedAt) {
+    payload.pwAt = secretary.passwordChangedAt.getTime();
+  }
+  return jwt.sign(payload, requireSecret(), { expiresIn: '12h' });
 }
 
 // Venue pass codes: printed as a QR on the invoice, scanned at the gate.

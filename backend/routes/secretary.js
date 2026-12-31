@@ -24,6 +24,24 @@ const loginLimiter = rateLimit({
   message: { error: 'Too many attempts. Try again in a few minutes.' },
 });
 
+// Guards the one route a locked-out secretary can still reach. Only a wrong
+// CURRENT password burns an attempt: express-rate-limit counts every
+// response >= 400 as a failure by default, which would mean the rules
+// themselves -- "at least 10 characters", "not the one you already have" --
+// used up her five tries on the one screen she is not allowed to leave.
+// Keyed on the account, not the IP, because a whole venue shares one wifi.
+const passwordLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 5,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skipSuccessfulRequests: true,
+  requestWasSuccessful: (_req, res) => res.statusCode !== 401,
+  keyGenerator: req => req.staff?.id || 'unknown',
+  validate: { keyGeneratorIpFallback: false },
+  message: { error: 'Too many attempts. Try again in a few minutes.' },
+});
+
 router.post('/login', loginLimiter, async (req, res) => {
   try {
     const username = String(req.body?.username || '').trim().toLowerCase();
@@ -67,24 +85,59 @@ router.get('/me', requireStaff, (req, res) => {
   res.json({ kind: 'secretary', allSports: false, ...req.staff.doc.toSelf() });
 });
 
-router.post('/me/password', requireStaff, async (req, res) => {
+// The limiter sits after requireStaff because it keys on the account, which
+// only exists once the token has been read.
+router.post('/me/password', requireStaff, passwordLimiter, async (req, res) => {
   if (req.staff.kind !== 'secretary') {
     return res.status(400).json({ error: 'The admin password is set in the environment' });
   }
   const current = String(req.body?.currentPassword || '');
   const next = String(req.body?.newPassword || '');
+
   if (next.length < 10) {
     return res.status(400).json({ error: 'Choose a password of at least 10 characters' });
   }
+  // bcrypt reads 72 bytes and silently ignores the rest, so two different
+  // long passwords can be the same password as far as the hash is concerned.
+  if (Buffer.byteLength(next, 'utf8') > 72) {
+    return res.status(400).json({ error: 'That password is too long — 72 characters at most' });
+  }
+  // A phone keyboard adds a trailing space more often than anyone expects,
+  // and a password that cannot be retyped is a support call.
+  if (next !== next.trim()) {
+    return res.status(400).json({ error: 'Remove the space at the start or end' });
+  }
+
   const secretary = req.staff.doc;
   if (!(await secretary.checkPassword(current))) {
     return res.status(401).json({ error: 'Your current password is not right' });
   }
+  // Without this the gate is decorative: the password an admin handed over
+  // is 12 characters, so it clears the 10-character minimum on its own, and
+  // submitting it as the new one would drop the flag while changing nothing.
+  // Compared against the stored hash rather than the submitted string, so a
+  // retyped variant of the same password is caught too.
+  if (await secretary.checkPassword(next)) {
+    return res.status(400).json({
+      error: 'That is the password you already have — choose a different one',
+    });
+  }
+
   secretary.passwordHash = await Secretary.hashPassword(next);
+  secretary.passwordChangedAt = new Date();
   secretary.mustChangePassword = false;
   await secretary.save();
-  audit('secretary.password.change', { by: secretary.username });
-  res.json({ ok: true });
+
+  audit('secretary.password.change', {
+    by: secretary.username,
+    as: 'secretary',
+    secretaryId: String(secretary._id),
+  });
+
+  // A fresh token, or the epoch check would refuse the request she makes a
+  // moment later and tell her she is signed out -- using the password she
+  // chose ten seconds ago. Complying must not look like being locked out.
+  res.json({ ok: true, token: signSecretaryToken(secretary) });
 });
 
 /**

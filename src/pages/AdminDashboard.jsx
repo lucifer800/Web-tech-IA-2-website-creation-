@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { api, adminToken, download, rupees, ApiError } from '../lib/api';
 import MatchesPanel from '../components/admin/MatchesPanel';
+import StaffPanel from '../components/admin/StaffPanel';
 import AuditPanel from '../components/admin/AuditPanel';
 import './AdminDashboard.css';
 
@@ -334,6 +335,8 @@ export default function AdminDashboard() {
       )}
 
       <MatchesPanel token={token} />
+
+      <StaffPanel token={token} onUnauthorized={signOut} />
 
       <AuditPanel token={token} />
     </div>

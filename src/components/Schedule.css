@@ -184,3 +184,40 @@
     grid-template-columns: repeat(7, 100px);
   }
 }
+
+/*
+ * A live fixture has to be findable at a glance in a grid of forty rows --
+ * somebody opening this page on a phone beside a court is looking for the one
+ * match happening now.
+ */
+.schedule__status--live {
+  background: var(--accent-orange);
+  color: #fff;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/*
+ * A finished fixture puts its scoreline where the word would be. The outline
+ * rather than the filled chip keeps the played rows quiet, so the live one
+ * still carries the only block of colour in the column.
+ */
+.schedule__status--done {
+  background: transparent;
+  border: 1px solid var(--border-dark);
+  color: var(--text-primary);
+  font-weight: 700;
+  font-size: 12px;
+  padding: 4px 9px;
+}
+
+/*
+ * Shown only when a published draw is already on screen and a refresh failed.
+ * Quiet on purpose: the fixtures below are still the real ones, just possibly
+ * a few minutes behind, and a red banner would say something worse than that.
+ */
+.schedule__stale {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}

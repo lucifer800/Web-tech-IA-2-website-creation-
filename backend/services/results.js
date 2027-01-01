@@ -472,6 +472,78 @@ function applyMatchInput(match, body, { sportSlugs }) {
   return null;
 }
 
+/**
+ * India Standard Time, fixed at UTC+05:30. India has never observed daylight
+ * saving, so this never needs a timezone database.
+ *
+ * The offset is applied before reading the date because the alternative --
+ * grouping by the server's own clock, or by UTC -- files an early-morning
+ * fixture under the wrong day. A 00:30 IST match on 10 February is 19:00 UTC
+ * on the 9th, and a schedule that lists it under Day 1 sends people to a
+ * ground on the day nobody is playing. Render runs in UTC; a laptop in
+ * Gandhinagar does not. Neither should decide which day a match belongs to.
+ */
+const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+function istDayKey(value) {
+  const t = value == null ? NaN : new Date(value).getTime();
+  if (!Number.isFinite(t)) return null;
+  const shifted = new Date(t + IST_OFFSET_MS);
+  const year = shifted.getUTCFullYear();
+  // Built from components rather than sliced out of toISOString(). Slicing
+  // mis-keys an expanded year (+020270-02-09 becomes "+020270-02", which sorts
+  // before every real day) and toISOString() throws outright near the edge of
+  // the representable range, which on a public route is a 500. Reading the
+  // components cannot throw: an out-of-range shift gives an Invalid Date whose
+  // getUTCFullYear() is NaN, and that falls through to null.
+  if (!Number.isFinite(year) || year < 1000 || year > 9999) return null;
+  const month = String(shifted.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(shifted.getUTCDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * The whole fixture list, grouped into the days people actually read it by.
+ *
+ * Separate from feedFrom because the two answer different questions. The feed
+ * says "what is happening right now", so it caps upcoming at eight and drops
+ * anything already played. A schedule says "what is on this week", which means
+ * every fixture, finished ones included -- a visitor looking up Thursday
+ * wants to see that Thursday's volleyball ended 2-1, not a gap where it was.
+ *
+ * Days are whatever days have fixtures, numbered in order, rather than a fixed
+ * five. If the organisers add a qualifier on the 8th, it becomes Day 1 by
+ * itself; nothing here needs changing.
+ */
+function scheduleFrom({ matches, now = Date.now() }) {
+  const cards = asArray(matches)
+    .filter(m => m && m.status !== 'cancelled')
+    .map(m => {
+      const day = istDayKey(m.startsAt);
+      return day ? { ...toCard(m), day } : null;
+    })
+    .filter(Boolean)
+    .sort((a, b) => time(a.startsAt) - time(b.startsAt));
+
+  const byDay = new Map();
+  for (const card of cards) {
+    if (!byDay.has(card.day)) byDay.set(card.day, []);
+    byDay.get(card.day).push(card);
+  }
+
+  const days = [...byDay.keys()].sort().map((date, i) => ({
+    date,
+    number: i + 1,
+    fixtures: byDay.get(date),
+  }));
+
+  // Only the sports that actually appear, so the filter never offers a sport
+  // with nothing behind it.
+  const sports = [...new Set(cards.map(c => c.sportName).filter(Boolean))].sort();
+
+  return { updatedAt: new Date(now).toISOString(), total: cards.length, days, sports };
+}
+
 module.exports = {
   OUTCOMES,
   matchSnapshot,
@@ -493,4 +565,6 @@ module.exports = {
   bracketFrom,
   highlightsFrom,
   feedFrom,
+  scheduleFrom,
+  istDayKey,
 };

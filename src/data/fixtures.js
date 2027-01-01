@@ -1,9 +1,13 @@
+// `key` is the calendar day in India, in the same YYYY-MM-DD form the server
+// groups published fixtures by. It is what lets the grid open on today's tab
+// whether it is showing the real draw or this provisional list -- without it
+// the fallback always opened on Day 1, including on the Thursday of the fest.
 export const dayLabels = [
-  { label: 'Day 1', date: '09 Feb · Opening' },
-  { label: 'Day 2', date: '10 Feb · Wed' },
-  { label: 'Day 3', date: '11 Feb · Thu' },
-  { label: 'Day 4', date: '12 Feb · Fri' },
-  { label: 'Day 5', date: '13 Feb · Closing' },
+  { label: 'Day 1', date: '09 Feb · Opening', key: '2027-02-09' },
+  { label: 'Day 2', date: '10 Feb · Wed', key: '2027-02-10' },
+  { label: 'Day 3', date: '11 Feb · Thu', key: '2027-02-11' },
+  { label: 'Day 4', date: '12 Feb · Fri', key: '2027-02-12' },
+  { label: 'Day 5', date: '13 Feb · Closing', key: '2027-02-13' },
 ];
 
 export const fixtures = [

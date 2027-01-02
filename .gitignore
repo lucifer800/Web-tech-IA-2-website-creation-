@@ -28,5 +28,9 @@ backend/.env
 *.njsproj
 *.sln
 *.sw?
+# Handover credentials: generated once, kept out of the repo. A glob rather
+# than one filename, so the next one of these cannot be committed by someone
+# who did not know to add a line here.
+*CREDENTIALS.local.txt
 ADMIN_CREDENTIALS.local.txt
 registrations-backup-*.json
